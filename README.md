@@ -4,6 +4,8 @@ A role-aware AI assistant for a CRM. Ask a question in plain language and CRM-Co
 
 The demo is a field-service setup (technicians, supervisors, planners). The same code runs any other domain by swapping two config files: see the [Template guide](docs/template-guide.md).
 
+**[See the demo](https://yashraghuvans.github.io/CRM-Copilot/)**: recorded results showing what each role can see.
+
 ## Features
 
 - **Role-based retrieval.** One file, `roles.yaml`, defines per role which SQL tables and columns, which documents and which memory a user may reach. The restriction is applied when data is fetched, before anything reaches the model.
@@ -101,8 +103,8 @@ backend/
   data/            demo.db, docs/, memory.json
   vectorstore/     Chroma index (generated, git-ignored)
 frontend/app.py    Streamlit UI
-scripts/           seed_db.py (demo data), ingest.py (builds the index)
-docs/              architecture and template guide
+scripts/           seed_db.py (demo data), ingest.py (builds the index), build_demo.py (records the demo page)
+docs/              architecture, template guide and the demo page
 ```
 
 ## Documentation

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRM-Copilot demo</title>
+<style>
+  :root { color-scheme: light dark }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 760px; margin: 0 auto; padding: 24px 16px }
+  button { font: inherit; padding: 6px 12px; margin: 0 6px 6px 0; border: 1px solid #888; border-radius: 6px; background: none; color: inherit; cursor: pointer }
+  button[aria-pressed=true] { background: #2563eb; border-color: #2563eb; color: #fff }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid #8886; border-radius: 6px; padding: 12px; font-size: 14px }
+  .note { opacity: .75 }
+</style>
+<h1>CRM-Copilot</h1>
+<p>An AI assistant for a CRM that shows each user only what their role permits.
+  <a href="https://github.com/Yashraghuvans/CRM-Copilot">Source code</a></p>
+<p class="note">These are <strong>recorded results</strong> from the real retrieval code on made-up demo data, not a live chat.</p>
+
+<h2>1. Pick a question</h2>
+<div id="questions"></div>
+<h2>2. Ask it as</h2>
+<div id="roles"></div>
+
+<section aria-live="polite">
+  <div id="answer-box" hidden><h2>Answer</h2><pre id="answer"></pre></div>
+  <h2>What the AI is allowed to see</h2>
+  <p id="count" class="note"></p>
+  <pre id="context"></pre>
+</section>
+
+<h2>How it works</h2>
+<ol>
+  <li>You choose a user and ask a question.</li>
+  <li>The app searches the database, documents and notes, limited by that user's role.</li>
+  <li>Only those results go to Gemini, which writes the answer and lists its sources.</li>
+</ol>
+<p class="note">Demo limits: there is no real login, and database search is simple keyword matching.</p>
+
+<script src="demo-data.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  let q = 0, role = "technician";
+
+  function buttons(box, items, current, pick) {
+    $(box).replaceChildren(...items.map(([key, label]) => {
+      const b = document.createElement("button");
+      b.textContent = label;
+      b.setAttribute("aria-pressed", key === current);
+      b.onclick = () => { pick(key); show(); $(box).querySelector("[aria-pressed=true]").focus(); };
+      return b;
+    }));
+  }
+
+  function show() {
+    const { results } = DEMO[q], r = results[role];
+    buttons("questions", DEMO.map((d, i) => [i, d.question]), q, k => q = k);
+    buttons("roles", Object.entries(results).map(([k, v]) => [k, `${k} (${v.user})`]), role, k => role = k);
+    $("answer-box").hidden = !r.answer;
+    $("answer").textContent = r.answer || "";
+    $("count").textContent = `${r.sources.length} source(s) retrieved for this role.`;
+    $("context").textContent = r.context || "Nothing. This role has no matching data.";
+  }
+  show();
+</script>
+</html>
