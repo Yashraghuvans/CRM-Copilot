@@ -16,7 +16,7 @@ flowchart LR
     R -->|scope own / team / none| M[(memory.json)]
     R -->|hits| A[assembler.py]
     A -->|context + sources| L[llm.py]
-    L -->|Claude API| C((Claude))
+    L -->|Gemini API| C((Gemini))
     L -->|answer| API
     API -->|answer + sources| UI
 ```
@@ -25,7 +25,7 @@ flowchart LR
 2. `main.py` rejects unknown roles (400) and a `user_id` that does not hold that role (403).
 3. `router.py` queries each source the role may use, applying that role's filters (below).
 4. `assembler.py` removes duplicate hits, ranks them by score and keeps as many as fit the token budget.
-5. `llm.py` puts the context in the system prompt and asks Claude. The response returns the answer and the list of sources.
+5. `llm.py` puts the context in the system prompt and asks Gemini. The response returns the answer and the list of sources.
 
 ## Components
 
@@ -34,7 +34,7 @@ flowchart LR
 | `backend/main.py` | HTTP layer, input validation, wiring |
 | `backend/router.py` | Retrieval from the three sources, with permission filters |
 | `backend/assembler.py` | Dedupe, rank, token budget (default 1500 tokens) |
-| `backend/llm.py` | System prompt (CRM-Copilot identity, role, context) and the Claude call |
+| `backend/llm.py` | System prompt (CRM-Copilot identity, role, context) and the Gemini call |
 | `backend/roles.yaml` | Permissions: the single source of truth |
 | `backend/schema.yaml` | Names of tables, paths and the user table |
 | `scripts/ingest.py` | Chunks documents and writes them to Chroma with visibility metadata |

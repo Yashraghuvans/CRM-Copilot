@@ -23,7 +23,7 @@ for m in st.session_state.chat:
 
 if query := st.chat_input("Ask CRM-Copilot"):
     st.session_state.chat.append({"role": "user", "text": query})
-    r = requests.post(f"{API}/ask", json={"role": role, "user_id": user["id"], "query": query}, timeout=60)
+    r = requests.post(f"{API}/ask", json={"role": role, "user_id": user["id"], "query": query}, timeout=180)  # ponytail: gemini-4-hydrogen can take ~50s
     if r.ok:
         st.session_state.chat.append({"role": "assistant", "text": r.json()["answer"], "sources": r.json()["sources"]})
     else:

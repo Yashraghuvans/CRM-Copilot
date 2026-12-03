@@ -8,7 +8,7 @@ The demo is a field-service setup (technicians, supervisors, planners). The same
 
 - **Role-based retrieval.** One file, `roles.yaml`, defines per role which SQL tables and columns, which documents and which memory a user may reach. The restriction is applied when data is fetched, before anything reaches the model.
 - **Three sources, one answer.** SQL (structured records), a Chroma vector store (documents) and a memory store (per-user and team notes).
-- **Grounded and cited.** The model answers only from the retrieved context, and every response lists its sources.
+- **Grounded and cited.** The model is instructed to answer only from the retrieved context, and every response lists its sources.
 - **Config-driven.** Roles, tables, paths and the user table live in YAML. No role or table names are hardcoded.
 
 ## How a prompt flows
@@ -22,7 +22,7 @@ sequenceDiagram
     participant S as SQL, Chroma, memory
     participant A as assembler.py
     participant L as llm.py
-    participant C as Claude
+    participant C as Gemini
 
     U->>UI: pick role + user, type question
     UI->>API: POST /ask {role, user_id, query}
@@ -45,7 +45,7 @@ The model never sees data outside the asking user's permissions: filtering happe
 
 ## Quick start
 
-Requires Python 3.10+ and an [Anthropic API key](https://console.anthropic.com/).
+Requires Python 3.10+ and a [Gemini API key](https://aistudio.google.com/apikey).
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
@@ -54,7 +54,7 @@ pip install -r requirements.txt
 python scripts/seed_db.py      # create backend/data/demo.db (20 demo rows)
 python scripts/ingest.py       # build the vector index (first run downloads a ~80 MB embedding model)
 
-export ANTHROPIC_API_KEY=...
+export GEMINI_API_KEY=...             # or put gemini_api=... in a .env file at the repo root
 cd backend && uvicorn main:app          # API on http://localhost:8000
 # in another terminal, from the repo root:
 streamlit run frontend/app.py           # UI on http://localhost:8501
@@ -83,7 +83,7 @@ curl -s localhost:8000/ask -H 'content-type: application/json' \
 ```bash
 python backend/test_router.py   # permission boundaries and token budget
 python backend/test_api.py      # API behaviour, LLM stubbed
-python backend/test_llm.py      # prompt wiring; live identity probes run if ANTHROPIC_API_KEY is set
+python backend/test_llm.py      # prompt wiring; live identity probes run if a Gemini key is found
 ```
 
 The first two need the seeded database and the ingested index.
@@ -95,7 +95,7 @@ backend/
   main.py          FastAPI app (POST /ask, GET /roles)
   router.py        role-filtered retrieval from SQL, vector store and memory
   assembler.py     dedupe, rank and trim to a token budget
-  llm.py           Claude adapter and CRM-Copilot system prompt
+  llm.py           Gemini adapter and CRM-Copilot system prompt
   roles.yaml       permissions per role
   schema.yaml      table, path and user-table names
   data/            demo.db, docs/, memory.json
