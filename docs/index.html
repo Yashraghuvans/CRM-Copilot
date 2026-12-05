@@ -1,65 +1,898 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CRM-Copilot demo</title>
-<style>
-  :root { color-scheme: light dark }
-  body { font: 16px/1.5 system-ui, sans-serif; max-width: 760px; margin: 0 auto; padding: 24px 16px }
-  button { font: inherit; padding: 6px 12px; margin: 0 6px 6px 0; border: 1px solid #888; border-radius: 6px; background: none; color: inherit; cursor: pointer }
-  button[aria-pressed=true] { background: #2563eb; border-color: #2563eb; color: #fff }
-  pre { white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid #8886; border-radius: 6px; padding: 12px; font-size: 14px }
-  .note { opacity: .75 }
-</style>
-<h1>CRM-Copilot</h1>
-<p>An AI assistant for a CRM that shows each user only what their role permits.
-  <a href="https://github.com/Yashraghuvans/CRM-Copilot">Source code</a></p>
-<p class="note">These are <strong>recorded results</strong> from the real retrieval code on made-up demo data, not a live chat.</p>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CRM-Copilot — Role-Aware AI Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #08080b;
+      --card: #111016;
+      --card-2: #17151e;
+      --line: rgba(255, 255, 255, 0.08);
+      --line-pink: rgba(255, 77, 157, 0.4);
+      --text: #f6f3f7;
+      --mute: #988fa0;
+      --pink: #ff4d9d;
+      --pink-soft: rgba(255, 77, 157, 0.12);
+      --pink-bright: #ff85bd;
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
 
-<h2>1. Pick a question</h2>
-<div id="questions"></div>
-<h2>2. Ask it as</h2>
-<div id="roles"></div>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { scroll-behavior: smooth; }
 
-<section aria-live="polite">
-  <div id="answer-box" hidden><h2>Answer</h2><pre id="answer"></pre></div>
-  <h2>What the AI is allowed to see</h2>
-  <p id="count" class="note"></p>
-  <pre id="context"></pre>
-</section>
+    body {
+      margin: 0;
+      font: 16px/1.6 var(--font-sans);
+      background:
+        radial-gradient(ellipse 70% 40% at 50% -10%, rgba(255, 77, 157, 0.14), transparent),
+        var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
 
-<h2>How it works</h2>
-<ol>
-  <li>You choose a user and ask a question.</li>
-  <li>The app searches the database, documents and notes, limited by that user's role.</li>
-  <li>Only those results go to Gemini, which writes the answer and lists its sources.</li>
-</ol>
-<p class="note">Demo limits: there is no real login, and database search is simple keyword matching.</p>
+    .wrap {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(8, 8, 11, 0.82);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    nav .wrap {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 64px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--pink);
+      box-shadow: 0 0 10px var(--pink);
+    }
+
+    .links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .links a {
+      color: var(--mute);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      transition: color 0.2s ease;
+    }
+
+    .links a:hover { color: var(--text); }
+
+    .links .nav-cta {
+      padding: 7px 14px;
+      border-radius: 8px;
+      background: var(--pink-soft);
+      border: 1px solid var(--line-pink);
+      color: var(--pink-bright);
+    }
+
+    .links .nav-cta:hover {
+      background: var(--pink);
+      color: #14050c;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      gap: 56px;
+      align-items: center;
+      padding-top: 96px;
+      padding-bottom: 80px;
+    }
+
+    h1 {
+      font-size: clamp(34px, 4.5vw, 48px);
+      font-weight: 700;
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      margin: 0 0 20px;
+    }
+
+    .hero h1 span { color: var(--pink); }
+
+    .lead {
+      font-size: 17px;
+      color: var(--mute);
+      margin: 0 0 32px;
+      max-width: 48ch;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font: 600 15px var(--font-sans);
+      background: var(--pink);
+      color: #14050c;
+      border: 0;
+      border-radius: 9px;
+      padding: 12px 22px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--pink-bright);
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .ghost {
+      display: inline-flex;
+      align-items: center;
+      padding: 12px 20px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: border-color 0.2s ease;
+    }
+
+    .ghost:hover { border-color: var(--line-pink); }
+
+    .stack {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--mute);
+      margin: 0;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 24px;
+    }
+
+    .example .q {
+      background: var(--pink-soft);
+      border: 1px solid var(--line-pink);
+      border-radius: 9px;
+      padding: 11px 14px;
+      font-weight: 500;
+      margin: 0 0 18px;
+    }
+
+    .persona {
+      padding: 12px 14px;
+      border-radius: 9px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--line);
+      margin-bottom: 12px;
+    }
+
+    .persona:last-of-type { margin-bottom: 14px; }
+
+    .who {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--pink-bright);
+      margin: 0 0 6px;
+    }
+
+    .who span {
+      font-family: var(--font-mono);
+      font-weight: 400;
+      color: var(--mute);
+    }
+
+    .ticket {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: #e4dce6;
+      margin: 3px 0;
+    }
+
+    .mute { color: var(--mute); }
+    .small { font-size: 13px; margin: 0; }
+
+    section[id] { scroll-margin-top: 84px; }
+    section[id]:not(.hero) { padding-top: 88px; }
+
+    .sec-head {
+      margin-bottom: 36px;
+      max-width: 58ch;
+    }
+
+    .title {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      margin: 0 0 8px;
+    }
+
+    /* Real SVG-connected Flow Diagram */
+    .flow-board {
+      background: radial-gradient(circle at 1px 1px, rgba(255,255,255,0.06) 1px, transparent 0);
+      background-size: 22px 22px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 36px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .f-box {
+      width: 100%;
+      max-width: 380px;
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 13px 16px;
+      position: relative;
+      transition: border-color 0.25s ease, transform 0.25s ease;
+    }
+
+    .f-box:hover {
+      border-color: var(--line-pink);
+      transform: translateY(-2px);
+    }
+
+    .f-box.gate {
+      border-color: var(--line-pink);
+      box-shadow: 0 0 24px rgba(255, 77, 157, 0.1);
+    }
+
+    .f-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .f-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--pink-bright);
+    }
+
+    .f-port {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--pink);
+      opacity: 0.7;
+    }
+
+    .f-box b {
+      display: block;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .f-box span {
+      display: block;
+      font-size: 13px;
+      color: var(--mute);
+      margin-top: 2px;
+    }
+
+    .v-pipe {
+      width: 2px;
+      height: 30px;
+      background: linear-gradient(to bottom, var(--line-pink), var(--pink));
+      position: relative;
+    }
+
+    .v-pipe::after {
+      content: "";
+      position: absolute;
+      bottom: -3px;
+      left: -3px;
+      border-left: 4px solid transparent;
+      border-right: 4px solid transparent;
+      border-top: 5px solid var(--pink);
+    }
+
+    .branch-svg {
+      width: 100%;
+      max-width: 680px;
+      height: 44px;
+      display: block;
+    }
+
+    .branch-svg path {
+      fill: none;
+      stroke: var(--pink);
+      stroke-width: 1.75;
+      stroke-opacity: 0.65;
+      stroke-dasharray: 5 5;
+      animation: dashFlow 1.4s linear infinite;
+    }
+
+    .f-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      width: 100%;
+      max-width: 860px;
+    }
+
+    .f-grid .f-box { max-width: none; }
+
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -20; }
+    }
+
+    /* Clean Permissions Table */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--card);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      font-size: 14px;
+    }
+
+    tr:last-child th, tr:last-child td { border-bottom: 0; }
+    thead th {
+      color: var(--pink-bright);
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    /* 3 Core Pillars instead of 6 */
+    .pillars {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .pillars h3 {
+      font-size: 16px;
+      margin: 0 0 8px;
+    }
+
+    /* Quickstart */
+    .code-box { position: relative; }
+
+    .copy-btn {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      padding: 6px 12px;
+      font: 500 12px var(--font-sans);
+      color: var(--mute);
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      color: var(--text);
+      border-color: var(--line-pink);
+    }
+
+    pre {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 20px 24px;
+      overflow-x: auto;
+      font: 13px/1.75 var(--font-mono);
+      color: #e4dce6;
+      margin: 0;
+    }
+
+    /* Demo View */
+    .demo {
+      display: grid;
+      grid-template-columns: 350px minmax(0, 1fr);
+      gap: 24px;
+      padding-top: 40px;
+      align-items: start;
+    }
+
+    .chart h2 { font-size: 16px; margin: 0 0 14px; }
+
+    .block {
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 9px 12px;
+      text-align: center;
+      background: #0b0a0f;
+      font-size: 13px;
+      color: var(--mute);
+      transition: all 0.25s ease;
+    }
+
+    .block b { display: block; color: var(--text); font-size: 14px; }
+
+    .block.on {
+      border-color: var(--pink);
+      background: var(--pink-soft);
+      box-shadow: 0 0 16px rgba(255, 77, 157, 0.2);
+    }
+
+    .block.on span { color: var(--pink-bright); }
+
+    .arrow {
+      text-align: center;
+      color: var(--pink);
+      line-height: 22px;
+      font-size: 13px;
+    }
+
+    .three {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+
+    select, .roles button {
+      font: inherit;
+      color: inherit;
+      background: #0b0a0f;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
+    select {
+      width: 100%;
+      padding: 11px 14px;
+      margin-bottom: 18px;
+    }
+
+    .roles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .roles button { padding: 8px 14px; font-size: 14px; }
+    select:hover, .roles button:hover { border-color: var(--pink); }
+
+    .roles button[aria-pressed=true] {
+      background: var(--pink-soft);
+      border-color: var(--pink);
+      color: var(--pink-bright);
+      font-weight: 600;
+    }
+
+    dl { margin: 16px 0 0; }
+    dl > div {
+      display: grid;
+      grid-template-columns: 115px minmax(0, 1fr);
+      gap: 12px;
+      padding: 12px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    dt { color: var(--pink-bright); font-weight: 600; font-size: 14px; }
+    dd { margin: 0; font-size: 14px; }
+    dd p { margin: 0 0 5px; }
+
+    footer.wrap {
+      padding: 40px 24px;
+      margin-top: 88px;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      text-align: center;
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.55s ease, transform 0.55s ease;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 840px) {
+      .hero { grid-template-columns: minmax(0, 1fr); padding-top: 56px; padding-bottom: 40px; gap: 36px; }
+      .f-grid, .pillars { grid-template-columns: minmax(0, 1fr); }
+      .branch-svg { display: none; }
+      .f-grid { gap: 12px; margin-top: 12px; }
+      .demo { grid-template-columns: minmax(0, 1fr); }
+      .chart { order: 1; }
+      .links a:not(.nav-cta):not(:last-child) { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .reveal { opacity: 1; transform: none; transition: none; }
+      .branch-svg path { animation: none; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#"><span class="brand-dot" aria-hidden="true"></span>CRM-Copilot</a>
+    <div class="links">
+      <a href="#how">Flow</a>
+      <a href="#roles-info">Roles</a>
+      <a href="#run">Quickstart</a>
+      <a href="https://github.com/Yashraghuvans/CRM-Copilot" target="_blank" rel="noreferrer">GitHub</a>
+      <a class="nav-cta" href="#demo">Demo</a>
+    </div>
+  </div>
+</nav>
+
+<main id="home">
+  <section class="wrap hero">
+    <div class="reveal">
+      <h1>Ask your CRM a question. <span>See only what your role allows.</span></h1>
+      <p class="lead">An AI assistant for field-service teams. It filters tickets, equipment, manuals, and notes by caller role before anything reaches the model.</p>
+      <div class="actions">
+        <a class="btn" href="#demo">Try the demo</a>
+        <a class="ghost" href="#how">How it works</a>
+      </div>
+      <p class="stack">Python · FastAPI · SQLite · Chroma · Gemini · Streamlit</p>
+    </div>
+
+    <div class="card example reveal">
+      <p class="q">Which router tickets are open?</p>
+      <div class="persona">
+        <p class="who">Tom <span>technician</span></p>
+        <p class="ticket">#1 · open · Router offline since morning, customer Acme escalating</p>
+      </div>
+      <div class="persona">
+        <p class="who">Priya <span>planner</span></p>
+        <p class="ticket">#1 · open<br>#3 · open<br>#6 · open</p>
+      </div>
+      <p class="small mute">Tom sees only his ticket with notes. Priya sees all open tickets, without notes.</p>
+    </div>
+  </section>
+
+  <section class="wrap reveal" id="how">
+    <div class="sec-head">
+      <h2 class="title">How a question flows</h2>
+      <p class="mute">Permissions are enforced at retrieval time—unauthorized rows never enter the LLM context.</p>
+    </div>
+
+    <div class="flow-board" role="region" aria-label="Architecture flow diagram">
+      <div class="f-box">
+        <div class="f-top"><span class="f-tag">01 · Client</span><span class="f-port"></span></div>
+        <b>User asks in Streamlit</b>
+        <span>Sends the question with the user and role</span>
+      </div>
+
+      <div class="v-pipe" aria-hidden="true"></div>
+
+      <div class="f-box gate">
+        <div class="f-top"><span class="f-tag">02 · Policy Gate</span><span class="f-port"></span></div>
+        <b>POST /ask &amp; Policy Router</b>
+        <span>Verifies identity and loads table, doc, and memory rules from <code>roles.yaml</code></span>
+      </div>
+
+      <svg class="branch-svg" viewBox="0 0 680 44" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M 340 0 L 340 20 L 110 20 L 110 44" />
+        <path d="M 340 0 L 340 44" />
+        <path d="M 340 0 L 340 20 L 570 20 L 570 44" />
+      </svg>
+
+      <div class="f-grid">
+        <div class="f-box">
+          <div class="f-top"><span class="f-tag">03a · SQLite</span><span class="f-port"></span></div>
+          <b>Scoped SQL Query</b>
+          <span>Allowed tables, columns &amp; rows</span>
+        </div>
+        <div class="f-box">
+          <div class="f-top"><span class="f-tag">03b · Chroma</span><span class="f-port"></span></div>
+          <b>Vector Search</b>
+          <span>Manuals &amp; policies tagged for role</span>
+        </div>
+        <div class="f-box">
+          <div class="f-top"><span class="f-tag">03c · Memory</span><span class="f-port"></span></div>
+          <b>Saved Notes</b>
+          <span>Own, team, or disabled</span>
+        </div>
+      </div>
+
+      <svg class="branch-svg" viewBox="0 0 680 44" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M 110 0 L 110 24 L 340 24 L 340 44" />
+        <path d="M 340 0 L 340 44" />
+        <path d="M 570 0 L 570 24 L 340 24 L 340 44" />
+      </svg>
+
+      <div class="f-box">
+        <div class="f-top"><span class="f-tag">04 · Context Budget</span><span class="f-port"></span></div>
+        <b>Context Assembler</b>
+        <span>Deduplicates, ranks, and trims to a 1,500-token budget</span>
+      </div>
+
+      <div class="v-pipe" aria-hidden="true"></div>
+
+      <div class="f-box gate">
+        <div class="f-top"><span class="f-tag">05 · Output</span><span class="f-port"></span></div>
+        <b>Gemini + Verifiable Sources</b>
+        <span>Told to answer only from authorized records; sources are listed</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap reveal" id="roles-info">
+    <div class="sec-head">
+      <h2 class="title">Who can see what</h2>
+      <p class="mute">Declarative access boundaries configured in a single YAML file.</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Resource</th><th>Technician</th><th>Supervisor</th><th>Planner</th></tr>
+        </thead>
+        <tbody>
+          <tr><th>Tickets</th><td>Own only</td><td>All</td><td>All</td></tr>
+          <tr><th>Ticket notes</th><td>Yes</td><td>Yes</td><td>No</td></tr>
+          <tr><th>Equipment</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+          <tr><th>User list</th><td>No</td><td>Yes</td><td>No</td></tr>
+          <tr><th>Documents</th><td>Manuals</td><td>Manuals, policy</td><td>Planning, policy</td></tr>
+          <tr><th>Saved notes</th><td>Own</td><td>Team</td><td>None</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="wrap reveal" id="details">
+    <div class="pillars">
+      <div class="card">
+        <h3>Filtered before the AI</h3>
+        <p class="mute">Restricted rows and columns are dropped at query time so the model never sees unauthorized data.</p>
+      </div>
+      <div class="card">
+        <h3>One policy file</h3>
+        <p class="mute"><code>roles.yaml</code> defines allowed tables, columns, documents, and memory scopes across roles.</p>
+      </div>
+      <div class="card">
+        <h3>Verifiable citations</h3>
+        <p class="mute">Every answer returns the IDs of the records supplied to Gemini, backed by boundary regression tests.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap reveal" id="run">
+    <div class="sec-head">
+      <h2 class="title">Run it locally</h2>
+    </div>
+    <div class="code-box">
+      <button class="copy-btn" id="copy-code" type="button">Copy</button>
+      <pre id="cli-code">git clone https://github.com/Yashraghuvans/CRM-Copilot
+cd CRM-Copilot
+python3 -m venv .venv &amp;&amp; source .venv/bin/activate
+pip install -r requirements.txt
+python scripts/seed_db.py
+python scripts/ingest.py
+export GEMINI_API_KEY=your-key
+cd backend &amp;&amp; uvicorn main:app
+# second terminal, repo root
+streamlit run frontend/app.py</pre>
+    </div>
+  </section>
+</main>
+
+<main id="demo" class="wrap demo" hidden>
+  <aside class="card chart" aria-label="What happens in the background">
+    <h2>Behind the scenes</h2>
+    <div class="block"><b>1. Your question</b><span></span></div><div class="arrow">↓</div>
+    <div class="block"><b>2. API /ask</b><span></span></div><div class="arrow">↓</div>
+    <div class="block"><b>3. Identity check</b><span></span></div><div class="arrow">↓</div>
+    <div class="block"><b>4. Role rules</b><span></span></div><div class="arrow">↓</div>
+    <div class="three">
+      <div class="block"><b>Database</b><span></span></div>
+      <div class="block"><b>Documents</b><span></span></div>
+      <div class="block"><b>Notes</b><span></span></div>
+    </div><div class="arrow">↓</div>
+    <div class="block"><b>5. Combine and trim</b><span></span></div><div class="arrow">↓</div>
+    <div class="block"><b>6. AI model (Gemini)</b><span></span></div><div class="arrow">↓</div>
+    <div class="block"><b>7. Answer and sources</b><span></span></div>
+  </aside>
+
+  <div>
+    <div class="card">
+      <label for="question">Question</label>
+      <select id="question"></select>
+      <label>Asking as</label>
+      <div id="roles" class="roles"></div>
+      <button id="ask" class="btn">Ask</button>
+    </div>
+    <div class="card" style="margin-top:16px" aria-live="polite">
+      <h2 id="heading" style="margin-top:0"></h2>
+      <p id="answer" class="mute"></p>
+      <dl id="results"></dl>
+    </div>
+  </div>
+</main>
+
+<footer class="wrap mute">The demo replays recorded results on synthetic data.</footer>
 
 <script src="demo-data.js"></script>
 <script>
   const $ = id => document.getElementById(id);
-  let q = 0, role = "technician";
+  const blocks = [...document.querySelectorAll(".block")];
+  const STAGES = [[0], [1], [2], [3], [4, 5, 6], [7], [8], [9]];
+  const GROUPS = [["Tickets", "sql:tickets"], ["Equipment", "sql:equipment"], ["People", "sql:users"], ["Documents", "doc:"], ["Notes", "memory"]];
+  let role = "technician", timer = null;
 
-  function buttons(box, items, current, pick) {
-    $(box).replaceChildren(...items.map(([key, label]) => {
-      const b = document.createElement("button");
-      b.textContent = label;
-      b.setAttribute("aria-pressed", key === current);
-      b.onclick = () => { pick(key); show(); $(box).querySelector("[aria-pressed=true]").focus(); };
+  function node(tag, text) {
+    const n = document.createElement(tag);
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  function short(x) {
+    if (x.source.startsWith("doc:")) return x.text.split("\n")[0];
+    if (x.source.startsWith("memory")) return x.text;
+    const field = k => (x.text.match(new RegExp(`\\b${k}=([^,]+)`)) || [])[1];
+    if (x.source.startsWith("sql:tickets"))
+      return `#${field("id")} · ${field("status").replace("_", " ")}` + (x.text.includes("notes=") ? ` · ${x.text.split("notes=")[1]}` : "");
+    return [field("name"), field("location")].filter(Boolean).join(" · ");
+  }
+
+  const current = () => DEMO[+$("question").value].results[role];
+
+  function captions(r) {
+    const count = p => r.records.filter(x => x.source.startsWith(p)).length;
+    return [
+      `${r.user} asks`,
+      "Request received",
+      `${r.user} is a ${role}`,
+      r.rules.row_scope === "own" ? "Own tickets only" : "All tickets",
+      `${count("sql:")} found`,
+      `${count("doc:")} found`,
+      r.rules.memory === "none" ? "No access" : `${count("memory")} found`,
+      `${r.records.length} records kept`,
+      "Gets only those records",
+      r.answer ? "Sent back" : "Sources sent back",
+    ];
+  }
+
+  function reset() {
+    clearTimeout(timer);
+    blocks.forEach(b => { b.classList.remove("on"); b.lastElementChild.textContent = ""; });
+    $("ask").disabled = false;
+    $("heading").textContent = "Press Ask to see the result";
+    $("answer").textContent = "";
+    $("results").replaceChildren();
+  }
+
+  function finish() {
+    const r = current();
+    $("ask").disabled = false;
+    $("heading").textContent = `What ${r.user} gets`;
+    $("answer").textContent = r.answer || "This recording has no AI answer. These are the records the AI would be given.";
+    $("results").replaceChildren(...GROUPS.map(([name, prefix]) => {
+      const found = r.records.filter(x => x.source.startsWith(prefix));
+      if (!found.length) return null;
+      const row = node("div"), dd = node("dd");
+      dd.append(...found.map(x => node("p", short(x))));
+      row.append(node("dt", name), dd);
+      return row;
+    }).filter(Boolean));
+  }
+
+  function run() {
+    reset();
+    const text = captions(current()), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    $("ask").disabled = true;
+    $("heading").textContent = "Working…";
+    let i = 0;
+    (function next() {
+      for (const b of STAGES[i]) { blocks[b].classList.add("on"); blocks[b].lastElementChild.textContent = text[b]; }
+      if (++i === STAGES.length) return finish();
+      if (still) next(); else timer = setTimeout(next, 600);
+    })();
+  }
+
+  function roles() {
+    $("roles").replaceChildren(...Object.entries(DEMO[0].results).map(([k, v], i) => {
+      const b = node("button", `${v.user}, ${k}`);
+      b.setAttribute("aria-pressed", k === role);
+      b.onclick = () => { role = k; roles(); reset(); $("roles").children[i].focus(); };
       return b;
     }));
   }
 
-  function show() {
-    const { results } = DEMO[q], r = results[role];
-    buttons("questions", DEMO.map((d, i) => [i, d.question]), q, k => q = k);
-    buttons("roles", Object.entries(results).map(([k, v]) => [k, `${k} (${v.user})`]), role, k => role = k);
-    $("answer-box").hidden = !r.answer;
-    $("answer").textContent = r.answer || "";
-    $("count").textContent = `${r.sources.length} source(s) retrieved for this role.`;
-    $("context").textContent = r.context || "Nothing. This role has no matching data.";
+  function view() {
+    const demo = location.hash === "#demo";
+    $("home").hidden = demo;
+    $("demo").hidden = !demo;
+    const target = !demo && location.hash.length > 1 && $(location.hash.slice(1));
+    if (target) target.scrollIntoView(); else scrollTo(0, 0);
+    if (demo) run(); else reset();
   }
-  show();
+
+  $("copy-code").onclick = async () => {
+    await navigator.clipboard.writeText($("cli-code").textContent);
+    $("copy-code").textContent = "Copied";
+    setTimeout(() => { $("copy-code").textContent = "Copy"; }, 1600);
+  };
+
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("visible");
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.12 });
+
+  document.querySelectorAll(".reveal").forEach(el => observer.observe(el));
+
+  if (typeof DEMO !== "undefined") {
+    $("question").replaceChildren(...DEMO.map((d, i) => { const o = node("option", d.question); o.value = i; return o; }));
+    $("question").value = "0";
+    $("question").onchange = reset;
+    $("ask").onclick = run;
+    addEventListener("hashchange", view);
+    roles();
+    view();
+  }
 </script>
+</body>
 </html>
