@@ -14,7 +14,7 @@ from assembler import assemble
 from router import DB, ROLES, SCHEMA, route
 
 app = FastAPI(title="CRM-Copilot")
-QUEUE_PAGE = Path(__file__).parent.parent / "frontend" / "queue.html"
+ROOT = Path(__file__).parent.parent
 agent.recover()
 
 
@@ -55,8 +55,18 @@ def _check_who(role, user_id):
 
 
 @app.get("/", include_in_schema=False)
-def queue_page():
-    return FileResponse(QUEUE_PAGE)
+def landing_page():
+    return FileResponse(ROOT / "docs" / "index.html")
+
+
+@app.get("/demo-data.js", include_in_schema=False)
+def landing_data():
+    return FileResponse(ROOT / "docs" / "demo-data.js")
+
+
+@app.get("/app", include_in_schema=False)
+def app_page():
+    return FileResponse(ROOT / "frontend" / "queue.html")
 
 
 @app.get("/health")
@@ -101,7 +111,8 @@ def queue(role: str, user_id: int):
                                  (tid, *args)).fetchall()
             out.append({"id": tid, "status": t.get(tools.T["status"]), "assignee": names.get(t.get(tools.T["assignee"])), "ticket": t,
                         "run": dict(run) if run else None, "actions": [_action(a, names) for a in actions]})
-    return {"can_approve": approver, "ai": bool(llm.api_key()), "tickets": out, "names": names if SCHEMA["user_table"]["name"] in ROLES[role]["sql"] else {}}
+    policy = {k: ROLES[role].get(k) for k in ("row_scope", "doc_tags", "memory")} | {"actions": ROLES[role].get("actions") or {}}
+    return {"can_approve": approver, "policy": policy, "ai": bool(llm.api_key()), "tickets": out, "names": names if SCHEMA["user_table"]["name"] in ROLES[role]["sql"] else {}}
 
 
 @app.post("/tickets/{ticket_id}/runs", status_code=202)
