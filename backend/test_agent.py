@@ -114,7 +114,7 @@ assert c.post("/ask", json={**who(TOM), "query": "router"}).status_code == 429
 del os.environ["GEMINI_API_KEY"]
 if not llm.api_key():  # a developer's .env may still supply one
     assert c.post("/tickets/5/runs", json=who(TOM)).status_code == 503
-assert c.get("/").status_code == 200
+assert all(c.get(p).status_code == 200 for p in ("/", "/demo-data.js", "/app"))
 
 
 # MCP: same permissions, fixed identity, no approve tool.

@@ -4,9 +4,9 @@ A role-aware AI agent for a CRM. It works support tickets: it reads the ticket, 
 
 The demo is a field-service setup (technicians, supervisors, planners). The same code runs any other domain by swapping two config files: see the [Template guide](docs/template-guide.md).
 
-**[See the demo](https://yashraghuvans.github.io/CRM-Copilot/)**: recorded results showing what each role can see.
+**[Open the live app](https://crm-copilot-vl40.onrender.com/app)** (free server: the first load can take about a minute) · **[See the recorded demo](https://yashraghuvans.github.io/CRM-Copilot/)**: recorded results showing what each role can see.
 
-![Work queue: the agent drafted a reply and closing the ticket is waiting for approval](docs/queue.png)
+![The app: the agent proposes assigning a ticket to Tina, and Sam can approve or reject it (scripted sample run)](docs/queue.png)
 
 *The work queue after a real Gemini run on demo ticket 9.*
 
@@ -88,12 +88,12 @@ python scripts/seed_db.py      # create backend/data/demo.db (22 demo rows)
 python scripts/ingest.py       # build the vector index (first run downloads a ~80 MB embedding model)
 
 export GEMINI_API_KEY=...             # or put gemini_api=... in a .env file at the repo root
-cd backend && uvicorn main:app          # work queue and API on http://localhost:8000
+cd backend && uvicorn main:app          # landing page on http://localhost:8000, app on /app
 # optional chat screen, in another terminal, from the repo root:
 streamlit run frontend/app.py           # http://localhost:8501
 ```
 
-Open the work queue, stay signed in as Sam (supervisor), and press **Run agent** on a ticket. Tickets 9 and 10 are good first tries, because each needs a change you can approve. The app writes to a git-ignored copy of the database; run `python scripts/seed_db.py` and restart to reset it. Set `GEMINI_MODEL` to try another Gemini model.
+Open http://localhost:8000/app, stay signed in as Sam (supervisor), and press **Run agent** on a ticket. Tickets 9 and 10 are good first tries, because each needs a change you can approve. The app writes to a git-ignored copy of the database; run `python scripts/seed_db.py` and restart to reset it. Set `GEMINI_MODEL` to try another Gemini model.
 
 In the chat screen, pick a role and user in the sidebar and ask something. Try the same question as different roles to see the boundaries:
 

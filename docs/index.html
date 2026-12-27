@@ -571,7 +571,7 @@
       .f-grid { gap: 12px; margin-top: 12px; }
       .demo { grid-template-columns: minmax(0, 1fr); }
       .chart { order: 1; }
-      .links a:not(.nav-cta):not(:last-child) { display: none; }
+      .links a:not(.nav-cta) { display: none; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -591,7 +591,8 @@
       <a href="#roles-info">Roles</a>
       <a href="#run">Quickstart</a>
       <a href="https://github.com/Yashraghuvans/CRM-Copilot" target="_blank" rel="noreferrer">GitHub</a>
-      <a class="nav-cta" href="#demo">Demo</a>
+      <a href="#demo">Demo</a>
+      <a class="nav-cta" data-app href="https://crm-copilot-vl40.onrender.com/app">Open app</a>
     </div>
   </div>
 </nav>
@@ -602,8 +603,8 @@
       <h1>An AI agent that works your tickets. <span>You approve every change.</span></h1>
       <p class="lead">For field-service teams. It reads the ticket, finds the right manual, drafts a reply, and proposes the next step, using only what your role is allowed to see.</p>
       <div class="actions">
-        <a class="btn" href="#demo">Try the demo</a>
-        <a class="ghost" href="#agent">How it works</a>
+        <a class="btn" data-app href="https://crm-copilot-vl40.onrender.com/app">Open the live app</a>
+        <a class="ghost" href="#demo">Watch the recorded demo</a>
       </div>
       <p class="stack">Python · FastAPI · SQLite · Chroma · Gemini · MCP</p>
     </div>
@@ -871,11 +872,13 @@ cd backend &amp;&amp; uvicorn main:app
   </div>
 </main>
 
-<footer class="wrap mute">The demo replays recorded question-and-answer results on synthetic data. Run the project locally to try the agent.</footer>
+<footer class="wrap mute">The demo replays recorded question-and-answer results on synthetic data. Open the live app to try the agent. Its free server sleeps when idle, so the first load can take about a minute.</footer>
 
 <script src="demo-data.js"></script>
 <script>
   const $ = id => document.getElementById(id);
+  // Served by the app itself (Render or localhost): stay on this server. On GitHub Pages, go to the hosted app.
+  if (location.protocol.startsWith("http") && !location.hostname.endsWith("github.io")) document.querySelectorAll("[data-app]").forEach(a => { a.href = "/app"; });
   const blocks = [...document.querySelectorAll(".block")];
   const STAGES = [[0], [1], [2], [3], [4, 5, 6], [7], [8], [9]];
   const GROUPS = [["Tickets", "sql:tickets"], ["Equipment", "sql:equipment"], ["People", "sql:users"], ["Documents", "doc:"], ["Notes", "memory"]];

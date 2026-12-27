@@ -49,7 +49,7 @@ flowchart LR
 | `backend/schema.yaml` | Names of tables, paths and the user table |
 | `scripts/ingest.py` | Chunks documents and writes them to Chroma with visibility metadata |
 | `scripts/seed_db.py` | Builds the demo SQLite database |
-| `frontend/queue.html` | Work queue, served at `/` |
+| `frontend/queue.html` | Work queue and chat, served at `/app`. The landing page in `docs/` is served at `/` |
 | `frontend/app.py` | Chat UI: role and user pickers, chat, sources panel |
 
 ## Permission model

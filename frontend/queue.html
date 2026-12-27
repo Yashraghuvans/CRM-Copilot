@@ -3,178 +3,324 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CRM-Copilot work queue</title>
+<title>CRM-Copilot workspace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root {
     color-scheme: dark;
-    --bg: #08080b; --card: #111016; --card-2: #17151e; --line: rgba(255,255,255,.1); --text: #f6f3f7; --mute: #a79eae;
-    --pink: #ff4d9d; --pink-bright: #ff85bd; --amber: #ffc25c; --green: #5fdba7; --blue: #7db8ff; --red: #ff8080;
+    --bg: #08080b; --card: #111016; --card-2: #17151e; --deep: #0b0a0f; --line: rgba(255,255,255,.09); --text: #f6f3f7; --mute: #a79eae;
+    --pink: #ff4d9d; --pink-bright: #ff85bd; --pink-soft: rgba(255,77,157,.12);
+    --amber: #ffc25c; --green: #5fdba7; --blue: #7db8ff; --red: #ff8a8a; --teal: #5fd4e0; --violet: #b9a2ff;
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body { margin: 0; font: 15px/1.55 Inter, system-ui, sans-serif; background: var(--bg); color: var(--text); }
-  .wrap { max-width: 980px; margin: 0 auto; padding: 0 16px; }
-  header { border-bottom: 1px solid var(--line); }
-  header .wrap { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; min-height: 64px; padding-block: 10px; }
-  .brand { font-weight: 700; }
-  label { color: var(--mute); font-size: 14px; }
-  select, button { font: inherit; color: inherit; background: var(--card-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; cursor: pointer; }
-  select { margin-left: 8px; }
+  body { margin: 0; font: 15px/1.55 Inter, system-ui, sans-serif; color: var(--text); min-height: 100vh;
+    background: radial-gradient(ellipse 60% 320px at 50% 0, rgba(255,77,157,.13), transparent), var(--bg); -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+  button, select, input { font: inherit; color: inherit; }
+  button { cursor: pointer; background: var(--card-2); border: 1px solid var(--line); border-radius: 9px; padding: 8px 14px; transition: border-color .15s, background .15s; }
   button:hover:not(:disabled) { border-color: var(--pink); }
   button:disabled { opacity: .5; cursor: not-allowed; }
   :focus-visible { outline: 2px solid var(--pink-bright); outline-offset: 2px; }
   .primary { background: var(--pink); border-color: var(--pink); color: #14050c; font-weight: 600; }
-  h1 { font-size: 26px; margin: 32px 0 4px; letter-spacing: -.02em; }
-  h2 { font-size: 16px; margin: 0; }
-  .mute { color: var(--mute); }
-  .notice { border: 1px solid var(--line); border-left: 3px solid var(--amber); border-radius: 8px; padding: 10px 14px; margin: 16px 0; }
+  .primary:hover:not(:disabled) { background: var(--pink-bright); }
+  p { margin: 0; overflow-wrap: anywhere; } h1, h2, h3 { margin: 0; letter-spacing: -.02em; }
+  .mute { color: var(--mute); } .small { font-size: 13px; }
+
+  header { position: sticky; top: 0; z-index: 5; background: rgba(8,8,11,.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  header .wrap { display: flex; align-items: center; gap: 12px 24px; min-height: 64px; flex-wrap: wrap; padding-block: 10px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; color: inherit; text-decoration: none; }
+  .brand i { width: 9px; height: 9px; border-radius: 50%; background: var(--pink); box-shadow: 0 0 10px var(--pink); }
+  .tabs { display: flex; gap: 4px; }
+  .tabs button { background: none; border-color: transparent; color: var(--mute); font-weight: 500; }
+  .tabs button[aria-selected=true] { background: var(--pink-soft); color: var(--pink-bright); }
+  .who { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .who select { background: var(--card-2); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; max-width: 270px; }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; background: var(--pink-soft); color: var(--pink-bright); flex: none; }
+
+  .intro { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; align-items: end; padding: 32px 0 20px; }
+  h1 { font-size: 27px; }
+  .rules { display: flex; flex-wrap: wrap; gap: 6px; }
+  .rule { font-size: 12.5px; border: 1px solid var(--line); background: var(--card); border-radius: 7px; padding: 3px 9px; color: var(--mute); }
+  .rule b { color: var(--text); font-weight: 500; }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .stat strong { display: block; font-size: 27px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .notice { border: 1px solid var(--line); border-left: 3px solid var(--amber); background: var(--card); border-radius: 9px; padding: 10px 14px; margin-top: 14px; }
   .notice.bad { border-left-color: var(--red); }
-  #list { display: grid; gap: 12px; margin: 24px 0 64px; }
-  article { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-width: 0; }
-  article.wait { border-color: rgba(255,194,92,.55); }
-  .top { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; }
-  .chip { font-size: 13px; border: 1px solid currentColor; border-radius: 99px; padding: 1px 10px; white-space: nowrap; }
-  .amber { color: var(--amber); } .green { color: var(--green); } .blue { color: var(--blue); } .red { color: var(--red); }
-  p { margin: 6px 0; overflow-wrap: anywhere; }
-  .action { background: var(--card-2); border-radius: 8px; padding: 12px 14px; margin-top: 10px; }
-  .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-  .draft { white-space: pre-wrap; border-left: 2px solid var(--line); padding-left: 12px; }
-  details { margin-top: 10px; } summary { cursor: pointer; color: var(--pink-bright); }
-  pre { font: 12.5px/1.5 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; background: #0b0a0f; border-radius: 6px; padding: 10px; margin: 6px 0; }
+
+  .board { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; margin: 20px 0 64px; align-items: start; }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .filters button { padding: 5px 12px; font-size: 13px; border-radius: 99px; color: var(--mute); }
+  .filters button[aria-pressed=true] { color: var(--pink-bright); border-color: var(--pink); background: var(--pink-soft); }
+  #list { display: grid; gap: 8px; }
+  .row { display: block; width: 100%; text-align: left; background: var(--card); border-radius: 12px; padding: 13px 15px; }
+  .row[aria-current=true] { border-color: var(--pink); background: var(--card-2); }
+  .top { display: flex; gap: 6px 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .row .note { color: var(--mute); font-size: 13.5px; margin: 5px 0 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .id { font-family: var(--mono); font-size: 12.5px; color: var(--mute); margin-right: 8px; }
+  .chip { --c: var(--mute); font-size: 12.5px; color: var(--c); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 10%, transparent); border-radius: 99px; padding: 1px 9px; white-space: nowrap; }
+  .amber { --c: var(--amber); } .green { --c: var(--green); } .blue { --c: var(--blue); } .red { --c: var(--red); } .teal { --c: var(--teal); } .violet { --c: var(--violet); }
+
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px; position: sticky; top: 84px; max-height: calc(100vh - 104px); overflow-y: auto; scroll-margin-top: 84px; }
+  .panel h2 { font-size: 20px; } .panel h3 { font-size: 14px; margin: 24px 0 10px; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 16px 0; }
+  .facts div { background: var(--deep); border-radius: 9px; padding: 9px 12px; } .facts span { display: block; font-size: 12.5px; color: var(--mute); }
+  .action { background: var(--card-2); border: 1px solid var(--line); border-radius: 10px; padding: 13px 15px; margin-top: 8px; display: grid; gap: 7px; }
+  .action.wait { border-color: rgba(255,194,92,.5); }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+  .draft { white-space: pre-wrap; background: var(--deep); border-radius: 8px; padding: 10px 12px; font-size: 14px; }
+
+  .steps { list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 0 0 14px 26px; }
+  .steps li::before { content: ""; position: absolute; left: 3px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--mute)); }
+  .steps li:not(:last-child)::after { content: ""; position: absolute; left: 7.5px; top: 20px; bottom: -4px; width: 1px; background: var(--line); }
+  .steps li.new { animation: in .35s ease; }
+  .steps li.live::before { animation: pulse 1.1s ease-in-out infinite; }
+  .steps details { margin-top: 3px; } summary { cursor: pointer; color: var(--mute); font-size: 13px; }
+  pre { font: 12px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--deep); border-radius: 8px; padding: 10px; margin: 6px 0 0; max-height: 240px; overflow: auto; }
+  @keyframes in { from { opacity: 0; transform: translateY(6px); } } @keyframes pulse { 50% { opacity: .3; transform: scale(.75); } }
+
+  .chat { max-width: 780px; margin: 0 auto 64px; }
+  #log { display: grid; gap: 12px; margin: 20px 0; }
+  .msg { border-radius: 13px; padding: 12px 16px; max-width: 88%; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .msg.me { background: var(--pink-soft); border: 1px solid rgba(255,77,157,.35); justify-self: end; } .msg.ai { background: var(--card); border: 1px solid var(--line); }
+  .sources { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+  .sources span { font: 12px var(--mono); color: var(--teal); background: var(--deep); border-radius: 6px; padding: 3px 8px; }
+  #ask { display: flex; gap: 8px; } #ask input { flex: 1; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px; }
+
+  @media (max-width: 900px) { .board { grid-template-columns: minmax(0,1fr); } .panel { position: static; max-height: none; } }
+  @media (max-width: 620px) { .stats { grid-template-columns: repeat(2, minmax(0,1fr)); } .who { margin-left: 0; width: 100%; } .who select { flex: 1; max-width: none; } .panel { padding: 16px; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
 <header><div class="wrap">
-  <span class="brand">CRM-Copilot</span>
-  <label>Signed in as <select id="who"></select></label>
+  <a class="brand" href="/"><i></i>CRM-Copilot</a>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-queue" aria-controls="queue" aria-selected="true">Work queue</button>
+    <button role="tab" id="tab-chat" aria-controls="chat" aria-selected="false">Ask</button>
+  </div>
+  <label class="who"><span class="avatar" id="avatar" aria-hidden="true"></span><select id="who" aria-label="Signed in as"></select></label>
 </div></header>
 <main class="wrap">
-  <h1>Work queue</h1>
-  <p class="mute" id="count" aria-live="polite">Loading…</p>
   <p class="notice" id="noai" hidden>The AI is off because the server has no Gemini key. You can still browse tickets.</p>
   <p class="notice bad" id="error" role="alert" hidden></p>
-  <div id="list"></div>
+
+  <section id="queue" role="tabpanel" aria-labelledby="tab-queue">
+    <div class="intro">
+      <div><h1 id="hello">Work queue</h1><p class="mute" id="scope"></p></div>
+      <div class="rules" id="rules" aria-label="What this role allows"></div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="board">
+      <div><div class="filters" id="filters"></div><div id="list"></div></div>
+      <section class="panel" id="detail" aria-label="Ticket details"></section>
+    </div>
+  </section>
+
+  <section id="chat" class="chat" role="tabpanel" aria-labelledby="tab-chat" hidden>
+    <div class="intro"><div><h1>Ask your CRM</h1><p class="mute">Answers use only the records your role may see. Switch user and ask again to compare.</p></div></div>
+    <div class="filters" id="ideas"></div>
+    <div id="log" aria-live="polite"></div>
+    <form id="ask"><input id="question" aria-label="Your question" placeholder="Ask about tickets, equipment or manuals" maxlength="500" required><button class="primary">Ask</button></form>
+  </section>
 </main>
 <script>
 const $ = id => document.getElementById(id);
-const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const el = (tag, cls, ...kids) => { const n = document.createElement(tag); if (cls) n.className = cls; n.append(...kids.filter(k => k != null)); return n; };
 const words = s => String(s ?? "").replaceAll("_", " ");
-let me, timer, seq = 0;
-const openRuns = new Set();
+const cap = s => { s = words(s); return s.charAt(0).toUpperCase() + s.slice(1); };
+let me, data, steps = [], selected, filter = "all", timer, seq = 0, drawn = "", shown = {};
 
 async function api(path, body) {
-  const r = await fetch(path, body && { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...me, ...body }) });
-  const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : `Request failed (${r.status})`);
-  return data;
+  const r = await fetch(path, body && { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ role: me.role, user_id: me.user_id, ...body }) });
+  const out = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof out.detail === "string" ? out.detail : `Request failed (${r.status})`);
+  return out;
 }
 const query = () => `role=${encodeURIComponent(me.role)}&user_id=${me.user_id}`;
-
+const fail = e => { $("error").textContent = e.message; $("error").hidden = false; };
 async function act(button, work) {
-  button.disabled = true;
-  $("error").hidden = true;
-  try { await work(); } catch (e) { $("error").textContent = e.message; $("error").hidden = false; }
+  button.disabled = true; $("error").hidden = true;
+  try { await work(); } catch (e) { fail(e); }
+  button.disabled = false;
   await refresh();
 }
 
-const STATUS = { pending: ["Needs approval", "amber"], done: ["Done", "green"], rejected: ["Rejected", "red"], denied: ["Blocked by policy", "red"], stale: ["Out of date", "red"] };
+const waiting = t => t.actions.some(a => a.status === "pending"), running = t => t.run?.status === "running";
+const FILTERS = { all: ["All", () => true], decide: ["Needs decision", waiting], active: ["Not closed", t => t.status !== "closed"], closed: ["Closed", t => t.status === "closed"] };
+const STATUS = { open: "blue", in_progress: "violet", pending: "teal", closed: "green" };
+const ACTION = { pending: ["Needs approval", "amber"], done: ["Done", "green"], rejected: ["Rejected", "red"], denied: ["Blocked by policy", "red"], stale: ["Out of date", "red"] };
+const badge = t => waiting(t) ? el("span", "chip amber", "Needs a decision") : running(t) ? el("span", "chip blue", "Agent working") : el("span", `chip ${STATUS[t.status] || ""}`, cap(t.status));
+const title = t => t.ticket.equipment ? t.ticket.equipment.name : `Ticket ${t.id}`;
 
-function describe(a, names) {
-  const person = id => names[id] || `user ${id}`;
-  if (a.tool === "update_status") return `Change status from ${words(a.before)} to ${words(a.args.status)}`;
-  if (a.tool === "assign_ticket") return `Assign to ${person(a.args.user_id)} (now ${person(a.before)})`;
-  return "Draft reply to the customer (not sent)";
+function stat(n, label, color) { const s = el("strong", "", String(n)); if (n && color) s.style.color = `var(--${color})`; return el("div", "stat", s, el("span", "mute small", label)); }
+
+function drawOverview() {
+  const p = data.policy, ts = data.tickets, first = me.name.split(" ")[0];
+  $("hello").textContent = `${first}'s work queue`;
+  $("scope").textContent = p.row_scope === "own" ? `As a ${me.role}, ${first} sees only assigned tickets.` : `As a ${me.role}, ${first} sees every ticket.`;
+  const rule = (k, v) => el("span", "rule", `${k}: `, el("b", "", v));
+  const may = mode => Object.keys(p.actions).filter(a => p.actions[a] === mode).map(words).join(", ");
+  $("rules").replaceChildren(...[rule("Documents", p.doc_tags.join(", ") || "none"), rule("Notes", p.memory),
+    may("auto") && rule("Agent may", may("auto")), may("approval") && rule("Needs approval", may("approval")), !Object.keys(p.actions).length && rule("Agent", "read only")].filter(Boolean));
+  $("stats").replaceChildren(stat(ts.length, "Tickets in view"), stat(ts.filter(waiting).length, "Waiting for a decision", "amber"),
+    stat(ts.filter(t => t.run).length, "Worked on by the agent", "violet"), stat(ts.flatMap(t => t.actions).filter(a => a.status === "denied").length, "Blocked by policy", "red"));
+  $("filters").replaceChildren(...Object.entries(FILTERS).map(([key, [label, test]]) => {
+    const b = el("button", "", `${label} ${ts.filter(test).length}`);
+    b.setAttribute("aria-pressed", key === filter);
+    b.onclick = () => { filter = key; draw(true); };
+    return b;
+  }));
 }
 
-function actionCard(a, data) {
-  const box = el("div", "action"), top = el("div", "top"), [label, color] = STATUS[a.status];
-  top.append(el("b", "", a.status === "denied" ? `Tried to ${words(a.tool)}` : describe(a, data.names)), el("span", `chip ${color}`, label));
-  box.append(top);
-  if (a.status === "denied") box.append(el("p", "mute", a.detail));
+function drawList() {
+  const ts = data.tickets.filter(FILTERS[filter][1]);
+  $("list").replaceChildren(...ts.map(t => {
+    const head = el("div", "top", el("span", "", el("span", "id", `#${t.id}`), el("b", "", title(t))), badge(t));
+    const row = el("button", "row", head, el("p", "note", t.ticket.notes || t.ticket.equipment?.location || ""));
+    row.setAttribute("aria-current", t.id === selected);
+    row.onclick = async () => { selected = t.id; steps = []; shown = {}; await refresh(); if (innerWidth <= 900) $("detail").scrollIntoView({ block: "start" }); };
+    return row;
+  }));
+  if (!ts.length) $("list").append(el("p", "mute", "No tickets here."));
+}
+
+function describe(a) {
+  const person = id => data.names[id] || `user ${id}`;
+  if (a.tool === "update_status") return `Change status: ${words(a.before)} → ${words(a.args.status)}`;
+  if (a.tool === "assign_ticket") return `Assign: ${person(a.before)} → ${person(a.args.user_id)}`;
+  return "Reply to the customer (draft, not sent)";
+}
+
+function actionCard(a) {
+  const [label, color] = ACTION[a.status], denied = a.status === "denied";
+  const box = el("div", `action ${a.status === "pending" ? "wait" : ""}`, el("div", "top", el("b", "", denied ? `Tried to ${words(a.tool)}` : describe(a)), el("span", `chip ${color}`, label)));
+  if (denied) box.append(el("p", "mute small", a.detail));
   else if (a.args.text) box.append(el("p", "draft", a.args.text));
-  if (a.status !== "denied" && a.args.reason) box.append(el("p", "mute", `Why: ${a.args.reason}`));
-  if (a.status === "stale") box.append(el("p", "mute", "The ticket changed after the agent looked at it, so nothing was applied. Run the agent again."));
-  if (a.decided_by) box.append(el("p", "mute", `Decided by ${a.decided_by}`));
-  if (a.status === "pending" && data.can_approve) {
-    const row = el("div", "buttons");
-    for (const [text, approve] of [["Approve", true], ["Reject", false]]) {
-      const b = el("button", approve ? "primary" : "", text);
-      b.onclick = () => act(b, () => api(`/actions/${a.id}/decision`, { approve }));
-      row.append(b);
-    }
-    box.append(row);
-  }
+  if (!denied && a.args.reason) box.append(el("p", "mute small", `Why: ${a.args.reason}`));
+  if (a.status === "stale") box.append(el("p", "mute small", "The ticket changed after the agent looked at it, so nothing was applied. Run the agent again."));
+  if (a.decided_by) box.append(el("p", "mute small", `Decided by ${a.decided_by}`));
+  if (a.status === "pending" && !data.can_approve) box.append(el("p", "mute small", "A supervisor has to approve this."));
+  if (a.status === "pending" && data.can_approve) box.append(el("div", "buttons", ...[["Approve", true], ["Reject", false]].map(([text, approve]) => {
+    const b = el("button", approve ? "primary" : "", text);
+    b.onclick = () => act(b, () => api(`/actions/${a.id}/decision`, { approve }));
+    return b;
+  })));
   return box;
 }
 
-function stepsPanel(run) {
-  const d = el("details"), body = el("div");
-  d.append(el("summary", "", "What the agent did"), body);
-  d.open = openRuns.has(run.id);
-  const load = async () => {
-    const r = await api(`/runs/${run.id}?${query()}`);
-    body.replaceChildren(...r.steps.flatMap((s, i) => [
-      el("p", s.ok ? "" : "red", `${i + 1}. ${words(s.tool)}${s.ok ? "" : " (refused)"}`),
-      el("pre", "", `${JSON.stringify(s.args)}\n→ ${JSON.stringify(s.result, null, 1)}`)]), el("p", "mute", `${r.tokens.toLocaleString()} tokens used`));
-  };
-  d.ontoggle = () => { d.open ? openRuns.add(run.id) : openRuns.delete(run.id); if (d.open) load().catch(e => body.replaceChildren(el("p", "red", e.message))); };
-  return d;
+const STEP = {
+  get_ticket: ["Read the ticket", "teal", () => ""],
+  search_crm: ["Searched records", "teal", s => `“${s.args.query}”${s.result.sources ? ` found ${s.result.sources.length}` : ""}`],
+  draft_reply: ["Wrote a draft reply", "green", () => ""],
+  update_status: ["Asked to change the status", "amber", s => `to ${words(s.args.status)}`],
+  assign_ticket: ["Asked to reassign the ticket", "amber", () => ""],
+};
+function timeline(t) {
+  const list = el("ol", "steps"), before = shown[t.run.id] ?? (running(t) ? 0 : steps.length);
+  steps.forEach((s, i) => {
+    const [label, color, more] = STEP[s.tool] || [cap(s.tool), "", () => ""];
+    const d = el("details", "", el("summary", "", "Show data"), el("pre", "", `${JSON.stringify(s.args)}\n→ ${JSON.stringify(s.result, null, 1)}`));
+    list.append(el("li", `${s.ok ? color : "red"} ${i >= before ? "new" : ""}`, el("b", "", s.ok ? label : `Refused: ${words(s.tool)}`), " ", el("span", "mute small", s.ok ? more(s) : s.result.error), d));
+  });
+  shown[t.run.id] = steps.length;
+  if (running(t)) list.append(el("li", "blue live", el("b", "", "Thinking…"), " ", el("span", "mute small", "usually under a minute; longer if Gemini's free limit is reached")));
+  else list.append(el("li", t.run.status === "failed" ? "red" : "green", el("b", "", t.run.status === "failed" ? "Stopped" : "Finished"), " ", el("span", "mute small", `${t.run.tokens.toLocaleString()} tokens`)));
+  return list;
 }
 
-function ticketCard(t, data) {
-  const waiting = t.actions.some(a => a.status === "pending"), running = t.run?.status === "running";
-  const card = el("article", waiting ? "wait" : ""), top = el("div", "top");
-  const thing = t.ticket.equipment;
-  top.append(el("h2", "", `#${t.id} ${thing ? `${thing.name}, ${thing.location}` : ""}`),
-    el("span", `chip ${waiting ? "amber" : running ? "blue" : ""}`, waiting ? "Needs a decision" : running ? "Agent working…" : words(t.status)));
-  card.append(top);
-  if (t.ticket.notes) card.append(el("p", "", t.ticket.notes));
-  card.append(el("p", "mute", [`Status: ${words(t.status)}`, t.assignee && `Assigned to ${t.assignee}`].filter(Boolean).join(" · ")));
-  if (running) card.append(el("p", "mute", "Usually takes under a minute. It can take longer when Gemini's free limit is reached."));
-  if (t.run && !running) {
-    const summary = el("p", t.run.status === "failed" ? "red" : "");
-    summary.append(el("b", "", "Agent: "), t.run.summary);
-    card.append(summary);
-    const of = s => t.actions.filter(a => a.run_id === t.run.id && a.status === s).length;
-    card.append(el("p", "mute", `Result: ${of("pending")} waiting for approval, ${of("done")} done, ${of("denied")} blocked by policy`));
+function drawDetail() {
+  const t = data.tickets.find(x => x.id === selected), box = $("detail");
+  if (!t) return box.replaceChildren(el("p", "mute", "No ticket selected."));
+  const fact = (k, v) => v && el("div", "", el("span", "", k), v), e = t.ticket.equipment;
+  const kids = [el("div", "top", el("h2", "", el("span", "id", `#${t.id}`), title(t)), badge(t)),
+    t.ticket.notes ? el("p", "", t.ticket.notes) : el("p", "mute", "This role cannot see ticket notes."),
+    el("div", "facts", fact("Status", cap(t.status)), fact("Assigned to", t.assignee), fact("Location", e?.location), fact("Last service", e?.last_service))];
+  if (data.ai && t.status !== "closed") {
+    const b = el("button", t.run ? "" : "primary", running(t) ? "Agent working…" : t.run ? "Run agent again" : "Run agent");
+    b.disabled = running(t);
+    b.onclick = () => act(b, async () => { steps = []; await api(`/tickets/${t.id}/runs`, {}); });
+    kids.push(b);
   }
-  card.append(...t.actions.map(a => actionCard(a, data)));
-  if (t.run) card.append(stepsPanel(t.run));
-  if (data.ai && !running && t.status !== "closed") {
-    const row = el("div", "buttons"), b = el("button", "", t.run ? "Run agent again" : "Run agent");
-    b.onclick = () => act(b, () => api(`/tickets/${t.id}/runs`, {}));
-    row.append(b); card.append(row);
+  if (t.run && !running(t)) {
+    const n = s => t.actions.filter(a => a.run_id === t.run.id && a.status === s).length;
+    kids.push(el("h3", "", "Agent summary"), el("p", "", t.run.summary), el("p", "mute small", `Result: ${n("pending")} waiting for approval, ${n("done")} done, ${n("denied")} blocked by policy`));
   }
-  return card;
+  if (t.actions.length) kids.push(el("h3", "", "Actions"), ...[...t.actions].sort((a, b) => (b.status === "pending") - (a.status === "pending")).map(actionCard));
+  if (t.run) kids.push(el("h3", "", "What the agent did"), timeline(t));
+  else if (data.ai) kids.push(el("p", "mute small", "The agent will read this ticket, look for the right manual or policy, draft a reply and propose changes. Ticket changes wait for approval."));
+  kids[3]?.tagName === "BUTTON" && (kids[3].style.marginBottom = "12px");
+  box.replaceChildren(...kids.filter(Boolean));
+}
+
+function draw(force) {
+  const now = JSON.stringify([data, steps, selected]);
+  if (now === drawn && !force) return;  // nothing changed: keep open panels and keyboard focus
+  drawn = now; drawOverview(); drawList(); drawDetail();
 }
 
 async function refresh() {
   clearTimeout(timer);
   const mine = ++seq;
   try {
-    const data = await api(`/queue?${query()}`);
-    if (mine !== seq) return;  // the user switched identity while this was loading
-    const rank = t => t.actions.some(a => a.status === "pending") ? 0 : t.run?.status === "running" ? 1 : t.status === "closed" ? 3 : 2;
-    data.tickets.sort((a, b) => rank(a) - rank(b) || a.id - b.id);
-    const n = data.tickets.filter(t => rank(t) === 0).length;
-    $("count").textContent = `${data.tickets.length} tickets · ${n} waiting for a decision`;
+    const next = await api(`/queue?${query()}`);
+    const rank = t => waiting(t) ? 0 : running(t) ? 1 : t.status === "closed" ? 3 : 2;
+    next.tickets.sort((a, b) => rank(a) - rank(b) || b.id - a.id);
+    const id = next.tickets.some(t => t.id === selected) ? selected : next.tickets[0]?.id;
+    const run = next.tickets.find(t => t.id === id)?.run;
+    const got = run ? (await api(`/runs/${run.id}?${query()}`)).steps : [];
+    if (mine !== seq) return;  // the user or ticket changed while this was loading
+    data = next; selected = id; steps = got;
     $("noai").hidden = data.ai;
-    $("list").replaceChildren(...data.tickets.map(t => ticketCard(t, data)));
-    if (data.tickets.some(t => t.run?.status === "running")) timer = setTimeout(refresh, 2000);
-  } catch (e) { $("error").textContent = e.message; $("error").hidden = false; }
+    draw();
+    if (data.tickets.some(running)) timer = setTimeout(refresh, 1200);
+  } catch (e) { if (mine === seq) { fail(e); if (data?.tickets.some(running)) timer = setTimeout(refresh, 4000); } }
 }
 
+function tab(name) {
+  for (const t of ["queue", "chat"]) { $(t).hidden = t !== name; $(`tab-${t}`).setAttribute("aria-selected", t === name); }
+  if (name === "chat") $("question").focus();
+}
+$("tab-queue").onclick = () => tab("queue"); $("tab-chat").onclick = () => tab("chat");
+
+const plain = s => s.replace(/\*\*|`/g, "").replace(/^(\s*)\* +/gm, "$1• ");
+$("ask").onsubmit = async ev => {
+  ev.preventDefault();
+  const q = $("question").value.trim(), button = $("ask").querySelector("button"), user = me;
+  if (!q || button.disabled) return;
+  const reply = el("div", "msg ai", el("span", "mute", "Searching records…"));
+  $("log").append(el("div", "msg me", q), reply); reply.scrollIntoView({ block: "nearest" });
+  $("question").value = ""; button.disabled = true;
+  try {
+    const r = await api("/ask", { query: q });
+    reply.replaceChildren(plain(r.answer), el("div", "sources", ...[...new Set(r.sources)].map(s => el("span", "", s))));
+  } catch (e) { reply.replaceChildren(e.message); }
+  button.disabled = false;
+  if (user === me) reply.scrollIntoView({ block: "nearest" });
+};
+for (const q of ["Which router tickets are open?", "How do I reset the X200 router?", "What are the SLA rules for priority tickets?"]) {
+  const b = el("button", "", q); b.onclick = () => { $("question").value = q; $("ask").requestSubmit(); }; $("ideas").append(b);
+}
+
+function signIn(user) {
+  me = user; data = undefined; selected = undefined; steps = []; shown = {}; filter = "all"; drawn = "";
+  $("avatar").textContent = me.name.split(" ").map(w => w[0]).join("").slice(0, 2);
+  $("log").replaceChildren(); $("list").replaceChildren(); $("detail").replaceChildren(); $("error").hidden = true;
+  return refresh();
+}
 (async () => {
   try {
-    const roles = await api("/roles");
-    for (const [role, users] of Object.entries(roles)) for (const u of users) {
-      const o = el("option", "", `${u.name} (${role})`); o.value = JSON.stringify({ role, user_id: u.id }); $("who").append(o);
-      if (role === "supervisor" && !me) { me = JSON.parse(o.value); o.selected = true; }
-    }
-    me ??= JSON.parse($("who").value);
-    $("who").onchange = () => { me = JSON.parse($("who").value); openRuns.clear(); $("list").replaceChildren(); $("error").hidden = true; refresh(); };
-    await refresh();
-  } catch (e) { $("error").textContent = e.message; $("error").hidden = false; }
+    const users = Object.entries(await api("/roles")).flatMap(([role, us]) => us.map(u => ({ role, user_id: u.id, name: u.name })));
+    $("who").append(...users.map((u, i) => { const o = el("option", "", `${u.name} (${u.role})`); o.value = i; return o; }));
+    const start = Math.max(0, users.findIndex(u => u.role === "supervisor"));
+    $("who").value = start; $("who").onchange = () => signIn(users[$("who").value]);
+    await signIn(users[start]);
+  } catch (e) { fail(e); }
 })();
 </script>
 </body>
