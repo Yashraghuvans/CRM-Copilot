@@ -6,3 +6,12 @@ memory_file: data/memory.json
 vectorstore: vectorstore
 user_table: {name: users, id: id, display: name, role: role}  # who can ask, and which role they hold
 owner_columns: {tickets: assigned_to}                          # table -> column holding the owning user id (for row_scope: own)
+# What the agent may change. Remove this block and the app is read-only (chat only).
+ticket_actions:
+  table: tickets
+  id: id
+  status: status
+  assignee: assigned_to
+  statuses: [open, in_progress, pending, closed]
+  assignable_roles: [technician]
+  links: {equipment_id: equipment}                             # ticket column -> table it points to

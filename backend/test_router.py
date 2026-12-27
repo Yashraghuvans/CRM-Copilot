@@ -1,9 +1,12 @@
 """Permission + assembler check. Needs `python scripts/seed_db.py` and `python scripts/ingest.py` first.
 Run: python backend/test_router.py"""
+import os
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+os.environ["CRM_DB"] = str(Path(tempfile.mkdtemp()) / "test.db")  # fresh copy of the seed data
 from assembler import assemble
 from router import route
 

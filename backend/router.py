@@ -3,6 +3,7 @@ Returns hits [{source, text, score}] with score in 0..1."""
 import json
 import os
 import re
+import shutil
 import sqlite3
 from pathlib import Path
 
@@ -13,7 +14,11 @@ HERE = Path(__file__).parent
 CFG = Path(os.environ.get("CRM_CONFIG_DIR", HERE))  # template = roles.yaml + schema.yaml in this dir
 ROLES = yaml.safe_load((CFG / "roles.yaml").read_text())
 SCHEMA = yaml.safe_load((CFG / "schema.yaml").read_text())
-DB = HERE / SCHEMA["db"]
+SEED = HERE / SCHEMA["db"]
+# The app writes to a git-ignored copy, so the seed file never changes. Delete the copy to reset the demo.
+DB = Path(os.environ.get("CRM_DB", SEED.with_suffix(".runtime.db")))
+if not DB.exists():
+    shutil.copy(SEED, DB)
 OWNER = SCHEMA["owner_columns"]
 STOP = {"the", "and", "for", "with", "what", "who", "how", "are", "was", "this", "that", "from", "has", "have", "does", "can", "you"}
 

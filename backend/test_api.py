@@ -1,8 +1,11 @@
 """API check with the LLM stubbed. Needs seeded DB + ingested docs. Run: python backend/test_api.py"""
+import os
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+os.environ["CRM_DB"] = str(Path(tempfile.mkdtemp()) / "test.db")  # fresh copy of the seed data
 from fastapi.testclient import TestClient
 
 import llm

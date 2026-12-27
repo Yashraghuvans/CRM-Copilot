@@ -1,5 +1,8 @@
 """Gemini adapter. Key from env GEMINI_API_KEY or `gemini_api=` in the repo-root .env."""
 import os
+import threading
+from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 from google import genai
@@ -26,11 +29,50 @@ def api_key():
     return None
 
 
+class LimitReached(Exception):
+    """Today's model-call allowance is used up."""
+
+
+_lock, _spent = threading.Lock(), {}
+
+
+def spend():
+    """Count one model call against CRM_DAILY_CALLS (default 300), so a public demo cannot run up a bill.
+    Kept in memory: it resets when the server restarts, so also set a budget with the provider."""
+    with _lock:
+        today = date.today()
+        if _spent.get(today, 0) >= int(os.environ.get("CRM_DAILY_CALLS", 300)):
+            raise LimitReached("The daily AI limit for this demo is used up. Try again tomorrow.")
+        _spent[today] = _spent.get(today, 0) + 1
+
+
+@dataclass
+class Reply:
+    text: str
+    calls: list   # [(call_id, tool name, arguments)]
+    steps: list   # raw model steps, sent back unchanged on the next turn
+    tokens: int
+
+
+def step(history, tools, system, client=None):
+    """One turn of the agent loop. History stays on our side (store=False), so no CRM data is kept by the API."""
+    spend()
+    client = client or genai.Client(api_key=api_key())
+    r = client.interactions.create(model=MODEL, input=history, tools=tools, system_instruction=system, store=False,
+                                   generation_config={"max_output_tokens": 4096})
+    if r.status not in ("completed", "requires_action"):
+        raise RuntimeError(f"model stopped with status {r.status}")
+    return Reply(text=r.output_text or "", calls=[(s.id, s.name, s.arguments) for s in r.steps if s.type == "function_call"],
+                 steps=[s.model_dump() for s in r.steps], tokens=(r.usage.total_tokens or 0) if r.usage else 0)
+
+
 def answer(query, context, role, client=None):
+    spend()
     client = client or genai.Client(api_key=api_key())  # created lazily so importing never needs a key
     interaction = client.interactions.create(
         model=MODEL,
         input=query,
+        store=False,
         system_instruction=SYSTEM.format(role=role, context=context or "(nothing relevant found)"),
         generation_config={"max_output_tokens": 1024},
     )
