@@ -49,7 +49,7 @@ model = script([("get_ticket", {"ticket_id": 1}), ("search_crm", {"query": "X200
                [("draft_reply", {"ticket_id": 1, "text": "We are on it."}),
                 ("update_status", {"ticket_id": 1, "status": "in_progress", "reason": "manual_x200_reset.txt"})],
                "Drafted a reply. Status change is waiting.")
-llm.step = model
+real_step, llm.step = llm.step, model
 assert c.post("/tickets/1/runs", json=who(TOM)).status_code == 202
 t = ticket(1)
 assert t["run"]["status"] == "finished" and t["run"]["tokens"] == 30 and t["status"] == "open"
@@ -92,6 +92,21 @@ assert agent.execute(agent.start(6, *SAM), script()) == "failed"                
 bad = script([("update_status", {"ticket_id": 6, "status": "exploded", "reason": "x"})], "ok")
 assert agent.execute(agent.start(6, *SAM), bad) == "finished"
 assert bad.seen[1][0][-1]["is_error"] and "must be one of" in bad.seen[1][0][-1]["result"]
+
+# A model outage gives a clear message, not a server error or a stuck ticket.
+class Down:
+    interactions = property(lambda self: self)
+
+    def create(self, **kw):
+        assert kw["timeout"] == llm.TIMEOUT
+        raise TimeoutError
+
+
+real, llm.genai.Client = llm.genai.Client, lambda **kw: Down()
+r = c.post("/ask", json={**who(TOM), "query": "router"})
+assert r.status_code == 503 and r.json()["detail"] == llm.BUSY
+assert agent.execute(agent.start(6, *SAM), lambda *a: real_step(*a)) == "failed" and ticket(6)["run"]["summary"] == llm.BUSY
+llm.genai.Client = real
 
 # Spending cap and missing key.
 os.environ["CRM_DAILY_CALLS"] = "0"

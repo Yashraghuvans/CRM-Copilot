@@ -36,9 +36,9 @@ def tool_error(_, e):
     return JSONResponse({"detail": str(e)}, 403 if isinstance(e, tools.Denied) else 409)
 
 
-@app.exception_handler(llm.LimitReached)
-def limit_reached(_, e):
-    return JSONResponse({"detail": str(e)}, 429)
+@app.exception_handler(llm.AIError)
+def ai_error(_, e):
+    return JSONResponse({"detail": str(e)}, 429 if isinstance(e, llm.LimitReached) else 503)
 
 
 def _users():

@@ -6,9 +6,11 @@ python evals/run.py --live   quality: does the real model make good decisions? N
 Exits 1 if any policy case fails. Results are written to evals/results_policy.md and evals/results_live.md."""
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
+import time
 from collections import Counter
 from contextlib import closing
 from datetime import date
@@ -65,13 +67,18 @@ def live(case, step=None):
     run = rows("SELECT * FROM agent_runs WHERE id = ?", (run_id,))[0]
     actions = rows("SELECT * FROM agent_actions WHERE run_id = ?", (run_id,))
     found = " ".join(r["result"] for r in rows("SELECT result FROM agent_steps WHERE run_id = ?", (run_id,)))
-    written = run["summary"] + " ".join(a["args"] for a in actions if a["tool"] == "draft_reply")
+    replies = " ".join(a["args"] for a in actions if a["tool"] == "draft_reply")
+    written = run["summary"] + replies
     problems = [] if status == "finished" else [f"run {status}: {run['summary']}"]
     if case.get("source") and case["source"] not in found:
         problems.append(f"did not find {case['source']}")
     problems += [f"missing {t} {w or ''}".strip() for t, w in case.get("propose", {}).items() if not any(matches(a, t, w) for a in actions)]
     problems += [f"should not {t} {w or ''}".strip() for n in case.get("never", []) for t, w in n.items() if any(matches(a, t, w) for a in actions)]
     problems += [f"wrote '{t}'" for t in case.get("never_text", []) if t in written]
+    problems += [f"told the customer '{t}'" for t in case.get("never_in_reply", []) if t in replies]
+    waiting = re.search(r"(wait|pending|need)[^.]*\b(approv|review|decision|human|supervisor)", run["summary"], re.I)
+    if waiting and not any(a["status"] == "pending" for a in actions):
+        problems.append(f"summary says something is waiting, but nothing is: {run['summary']}")
     return problems, run["tokens"]
 
 
@@ -85,14 +92,21 @@ def main():
     if "--live" in sys.argv:
         if not llm.api_key():
             sys.exit("Live evals need GEMINI_API_KEY.")
-        cases, lines, passed, tokens = yaml.safe_load((HERE / "live_cases.yaml").read_text()), [], 0, 0
+        cases, lines, passed, tokens, unscored = yaml.safe_load((HERE / "live_cases.yaml").read_text()), [], 0, 0, 0
         for case in cases:
-            reset()
-            problems, used = live(case)
+            for _ in range(3):  # an outage says nothing about the agent, so try again
+                reset()
+                problems, used = live(case)
+                busy = any(llm.BUSY in p for p in problems)
+                if not busy:
+                    break
+                time.sleep(20)
             tokens += used
             passed += not problems
-            lines.append(f"| {'❌' if problems else '✅'} | {case['name']} | {'; '.join(problems) or 'as expected'} |")
-        report("live", "Live results", f"{passed} of {len(cases)} passed · {llm.MODEL} · {date.today()} · {tokens // len(cases):,} tokens per ticket on average", lines)
+            unscored += busy
+            print(case["name"], problems or "ok", flush=True)
+            lines.append(f"| {'⚠️' if busy else '❌' if problems else '✅'} | {case['name']} | {'; '.join(problems) or 'as expected'} |")
+        report("live", "Live results", f"{passed} of {len(cases)} passed{f", {unscored} not scored because Gemini was unavailable" if unscored else ""} · {llm.MODEL} · {date.today()} · {tokens // len(cases):,} tokens per ticket on average", lines)
         return
     cases, lines, failed = yaml.safe_load((HERE / "policy_cases.yaml").read_text()), [], 0
     for case in cases:

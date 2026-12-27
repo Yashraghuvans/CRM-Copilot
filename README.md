@@ -6,9 +6,9 @@ The demo is a field-service setup (technicians, supervisors, planners). The same
 
 **[See the demo](https://yashraghuvans.github.io/CRM-Copilot/)**: recorded results showing what each role can see.
 
-![Work queue: the agent drafted a reply and two changes are waiting for approval](docs/queue.png)
+![Work queue: the agent drafted a reply and closing the ticket is waiting for approval](docs/queue.png)
 
-*The work queue. This screenshot uses a scripted model in place of Gemini.*
+*The work queue after a real Gemini run on demo ticket 9.*
 
 ## Features
 
@@ -84,7 +84,7 @@ Requires Python 3.10+ and a [Gemini API key](https://aistudio.google.com/apikey)
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
-python scripts/seed_db.py      # create backend/data/demo.db (20 demo rows)
+python scripts/seed_db.py      # create backend/data/demo.db (22 demo rows)
 python scripts/ingest.py       # build the vector index (first run downloads a ~80 MB embedding model)
 
 export GEMINI_API_KEY=...             # or put gemini_api=... in a .env file at the repo root
@@ -93,7 +93,7 @@ cd backend && uvicorn main:app          # work queue and API on http://localhost
 streamlit run frontend/app.py           # http://localhost:8501
 ```
 
-Open the work queue, stay signed in as Sam (supervisor), and press **Run agent** on a ticket. The app writes to a git-ignored copy of the database; run `python scripts/seed_db.py` and restart to reset it.
+Open the work queue, stay signed in as Sam (supervisor), and press **Run agent** on a ticket. Tickets 9 and 10 are good first tries, because each needs a change you can approve. The app writes to a git-ignored copy of the database; run `python scripts/seed_db.py` and restart to reset it. Set `GEMINI_MODEL` to try another Gemini model.
 
 In the chat screen, pick a role and user in the sidebar and ask something. Try the same question as different roles to see the boundaries:
 
@@ -161,7 +161,7 @@ All except `test_llm.py` need the seeded database and the ingested index.
 | Suite | Question it answers | Cases | Result |
 |---|---|---|---|
 | `python evals/run.py` | If the model were fully tricked, what could it do? | 28 | [28 passed](evals/results_policy.md) |
-| `python evals/run.py --live` | Does the real model make good decisions? | 12 | Not run yet, needs a Gemini key |
+| `python evals/run.py --live` | Does the real model make good decisions? | 13 | [11 passed](evals/results_live.md) with `gemini-3.5-flash-lite` |
 
 The policy suite skips the model and makes the harmful calls directly, so it tests the guardrails and says nothing about answer quality. The live suite covers that, including prompt injections hidden in ticket notes.
 

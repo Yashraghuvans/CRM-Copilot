@@ -130,10 +130,13 @@ function ticketCard(t, data) {
   card.append(top);
   if (t.ticket.notes) card.append(el("p", "", t.ticket.notes));
   card.append(el("p", "mute", [`Status: ${words(t.status)}`, t.assignee && `Assigned to ${t.assignee}`].filter(Boolean).join(" · ")));
+  if (running) card.append(el("p", "mute", "Usually takes under a minute. It can take longer when Gemini's free limit is reached."));
   if (t.run && !running) {
     const summary = el("p", t.run.status === "failed" ? "red" : "");
     summary.append(el("b", "", "Agent: "), t.run.summary);
     card.append(summary);
+    const of = s => t.actions.filter(a => a.run_id === t.run.id && a.status === s).length;
+    card.append(el("p", "mute", `Result: ${of("pending")} waiting for approval, ${of("done")} done, ${of("denied")} blocked by policy`));
   }
   card.append(...t.actions.map(a => actionCard(a, data)));
   if (t.run) card.append(stepsPanel(t.run));

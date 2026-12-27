@@ -28,6 +28,8 @@ db.executemany("INSERT INTO tickets VALUES(?,?,?,?,?)", [
     (5, 4, "in_progress", 5, "UPS battery failing self-test, replacement on order"),
     (6, 6, "open", 6, "Router rebooting randomly, suspect power supply"),
     (7, 2, "closed", 1, "Reset router and reconfigured WAN"),
-    (8, 3, "pending", 2, "Customer requested on-site visit next Tuesday")])
+    (8, 3, "pending", 2, "Customer requested on-site visit next Tuesday"),
+    (9, 4, "in_progress", 4, "Access point replaced and wifi tested. Customer confirmed by phone that everything works. Ready to close."),
+    (10, 2, "pending", 3, "Customer asks for the firewall firmware update. Assign it to the technician certified for this.")])
 db.commit()
 print({t: db.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in ("users", "equipment", "tickets")})

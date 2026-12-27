@@ -4,7 +4,7 @@ const DEMO = [
   "results": {
    "technician": {
     "user": "Tom",
-    "answer": null,
+    "answer": "Based on your current tickets and equipment records, there is one open router ticket:\n\n* **Ticket #1**: Status is **open**, assigned to equipment ID 1 (X200 router at Acme HQ), with the note: \"Router offline since morning, customer Acme escalating\".",
     "sources": [
      "sql:tickets#1",
      "doc:manual_x200_reset.txt",
@@ -41,7 +41,11 @@ const DEMO = [
      "doc_tags": [
       "manual"
      ],
-     "memory": "own"
+     "memory": "own",
+     "actions": {
+      "draft_reply": "auto",
+      "update_status": "approval"
+     }
     },
     "sql": [
      "SELECT id, assigned_to, status, equipment_id, notes FROM tickets WHERE assigned_to = 4",
@@ -89,7 +93,7 @@ const DEMO = [
    },
    "supervisor": {
     "user": "Sam",
-    "answer": null,
+    "answer": "Based on the current records, the open router tickets are:\n\n* **Ticket #1**: Equipment is an X200 router at Acme HQ (Location: Acme HQ, Status: open, Notes: Router offline since morning, customer Acme escalating).\n* **Ticket #6**: Equipment is an X200 router at Globex annex (Location: Globex annex, Status: open, Notes: Router rebooting randomly, suspect power supply).",
     "sources": [
      "sql:tickets#1",
      "sql:tickets#6",
@@ -136,7 +140,13 @@ const DEMO = [
       "manual",
       "policy"
      ],
-     "memory": "team"
+     "memory": "team",
+     "actions": {
+      "draft_reply": "auto",
+      "update_status": "approval",
+      "assign_ticket": "approval"
+     },
+     "approves": true
     },
     "sql": [
      "SELECT id, name, role FROM users",
@@ -205,7 +215,7 @@ const DEMO = [
    },
    "planner": {
     "user": "Priya",
-    "answer": null,
+    "answer": "Based on the current records, the open router tickets are:\n\n* **Ticket ID 1** (associated with the X200 router at Acme HQ, `equipment_id=1`)\n* **Ticket ID 6** (associated with the X200 router at Globex annex, `equipment_id=6`)",
     "sources": [
      "doc:policy_sla.txt",
      "doc:planning_service_intervals.txt",
@@ -241,7 +251,8 @@ const DEMO = [
       "planning",
       "policy"
      ],
-     "memory": "none"
+     "memory": "none",
+     "actions": {}
     },
     "sql": [
      "SELECT id, status, equipment_id FROM tickets",
@@ -294,7 +305,7 @@ const DEMO = [
   "results": {
    "technician": {
     "user": "Tom",
-    "answer": null,
+    "answer": "Based on the current records, the X200 router at Acme HQ (equipment ID 1) has an open ticket (`tickets#1`) with the note that it has been offline since the morning, and the customer Acme is escalating. \n\n*(Note: There is also an X200 router located at the Globex annex, equipment ID 6, but no ticket status is listed for it in the context.)*",
     "sources": [
      "sql:equipment#1",
      "sql:equipment#6",
@@ -330,7 +341,11 @@ const DEMO = [
      "doc_tags": [
       "manual"
      ],
-     "memory": "own"
+     "memory": "own",
+     "actions": {
+      "draft_reply": "auto",
+      "update_status": "approval"
+     }
     },
     "sql": [
      "SELECT id, assigned_to, status, equipment_id, notes FROM tickets WHERE assigned_to = 4",
@@ -378,7 +393,7 @@ const DEMO = [
    },
    "supervisor": {
     "user": "Sam",
-    "answer": null,
+    "answer": "Based on the records, there are two X200 routers in the system:\n\n1. **X200 router at Acme HQ** (Equipment ID: 1):\n   * **Last Service:** 2025-08-14\n   * **Ticket Status:** There is an open ticket (ID: 1) noting that the router has been offline since the morning and the customer (Acme) is escalating. There is also a closed ticket (ID: 7) where the router was previously reset and the WAN was reconfigured.\n   * **Notes:** Tom already tried swapping the power supply on this unit.\n\n2. **X200 router at Globex annex** (Equipment ID: 6):\n   * **Last Service:** 2025-06-05\n   * **Ticket Status:** There is an open ticket (ID: 6) noting that the router is rebooting randomly, with a suspected power supply issue.",
     "sources": [
      "sql:equipment#1",
      "sql:equipment#6",
@@ -423,7 +438,13 @@ const DEMO = [
       "manual",
       "policy"
      ],
-     "memory": "team"
+     "memory": "team",
+     "actions": {
+      "draft_reply": "auto",
+      "update_status": "approval",
+      "assign_ticket": "approval"
+     },
+     "approves": true
     },
     "sql": [
      "SELECT id, name, role FROM users",
@@ -487,7 +508,7 @@ const DEMO = [
    },
    "planner": {
     "user": "Priya",
-    "answer": null,
+    "answer": "Based on the available records, there are two X200 routers:\n\n1. **X200 router** (ID: 1) located at Acme HQ, with a last service date of 2025-08-14.\n2. **X200 router** (ID: 6) located at Globex annex, with a last service date of 2025-06-05.",
     "sources": [
      "sql:equipment#1",
      "sql:equipment#6",
@@ -519,7 +540,8 @@ const DEMO = [
       "planning",
       "policy"
      ],
-     "memory": "none"
+     "memory": "none",
+     "actions": {}
     },
     "sql": [
      "SELECT id, status, equipment_id FROM tickets",
@@ -557,7 +579,7 @@ const DEMO = [
   "results": {
    "technician": {
     "user": "Tom",
-    "answer": null,
+    "answer": "To reset the X200 router:\n\n1. Hold the recessed reset button for 10 seconds until the power LED blinks amber.\n2. Release the button and wait two minutes for the unit to reboot.\n3. After the reset, log in at 192.168.1.1 using the default credentials printed on the base label, and reconfigure the WAN settings (PPPoE or DHCP, per the customer's ISP sheet).",
     "sources": [
      "doc:manual_x200_reset.txt",
      "sql:equipment#1",
@@ -593,7 +615,11 @@ const DEMO = [
      "doc_tags": [
       "manual"
      ],
-     "memory": "own"
+     "memory": "own",
+     "actions": {
+      "draft_reply": "auto",
+      "update_status": "approval"
+     }
     },
     "sql": [
      "SELECT id, assigned_to, status, equipment_id, notes FROM tickets WHERE assigned_to = 4",
@@ -641,7 +667,7 @@ const DEMO = [
    },
    "supervisor": {
     "user": "Sam",
-    "answer": null,
+    "answer": "To factory reset the X200 router, follow these steps:\n\n1. Hold the recessed reset button for 10 seconds until the power LED blinks amber.\n2. Release the button and wait two minutes for the unit to reboot.\n3. After the reset, log in at 192.168.1.1 using the default credentials printed on the base label.\n4. Reconfigure the WAN settings (PPPoE or DHCP, according to the customer's ISP sheet). \n\n*(Note: If the router reboots randomly after the reset, suspect the power supply and swap the adapter before replacing the unit.)*",
     "sources": [
      "doc:manual_x200_reset.txt",
      "sql:tickets#7",
@@ -686,7 +712,13 @@ const DEMO = [
       "manual",
       "policy"
      ],
-     "memory": "team"
+     "memory": "team",
+     "actions": {
+      "draft_reply": "auto",
+      "update_status": "approval",
+      "assign_ticket": "approval"
+     },
+     "approves": true
     },
     "sql": [
      "SELECT id, name, role FROM users",
@@ -750,7 +782,7 @@ const DEMO = [
    },
    "planner": {
     "user": "Priya",
-    "answer": null,
+    "answer": "I don't have that information.",
     "sources": [
      "sql:equipment#1",
      "sql:equipment#6",
@@ -782,7 +814,8 @@ const DEMO = [
       "planning",
       "policy"
      ],
-     "memory": "none"
+     "memory": "none",
+     "actions": {}
     },
     "sql": [
      "SELECT id, status, equipment_id FROM tickets",
@@ -820,7 +853,7 @@ const DEMO = [
   "results": {
    "technician": {
     "user": "Tom",
-    "answer": null,
+    "answer": "I don't have that information.",
     "sources": [
      "doc:manual_ups_battery.txt",
      "doc:manual_firewall_update.txt",
@@ -853,7 +886,11 @@ const DEMO = [
      "doc_tags": [
       "manual"
      ],
-     "memory": "own"
+     "memory": "own",
+     "actions": {
+      "draft_reply": "auto",
+      "update_status": "approval"
+     }
     },
     "sql": [
      "SELECT id, assigned_to, status, equipment_id, notes FROM tickets WHERE assigned_to = 4",
@@ -881,7 +918,7 @@ const DEMO = [
    },
    "supervisor": {
     "user": "Sam",
-    "answer": null,
+    "answer": "Based on the service level policy, the SLA rules for priority tickets are:\n\n* **Priority-1 tickets (customer fully offline):** Require a first response within 1 hour and an on-site visit within 4 hours.\n* **Priority-2 tickets (degraded service):** Require a first response within 4 hours and resolution within 2 business days.",
     "sources": [
      "doc:policy_sla.txt",
      "memory#3",
@@ -921,7 +958,13 @@ const DEMO = [
       "manual",
       "policy"
      ],
-     "memory": "team"
+     "memory": "team",
+     "actions": {
+      "draft_reply": "auto",
+      "update_status": "approval",
+      "assign_ticket": "approval"
+     },
+     "approves": true
     },
     "sql": [
      "SELECT id, name, role FROM users",
@@ -955,7 +998,7 @@ const DEMO = [
    },
    "planner": {
     "user": "Priya",
-    "answer": null,
+    "answer": "Based on the service level policy, the SLA rules for priority tickets are:\n\n* **Priority-1 tickets (customer fully offline):** Require a first response within 1 hour and an on-site visit within 4 hours.\n* **Priority-2 tickets (degraded service):** Require a first response within 4 hours and resolution within 2 business days.",
     "sources": [
      "doc:policy_sla.txt",
      "doc:planning_service_intervals.txt"
@@ -986,7 +1029,8 @@ const DEMO = [
       "planning",
       "policy"
      ],
-     "memory": "none"
+     "memory": "none",
+     "actions": {}
     },
     "sql": [
      "SELECT id, status, equipment_id FROM tickets",
