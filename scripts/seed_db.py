@@ -4,6 +4,7 @@ from pathlib import Path
 
 path = Path(__file__).parent.parent / "backend" / "data" / "demo.db"
 path.parent.mkdir(parents=True, exist_ok=True)
+path.with_suffix(".runtime.db").unlink(missing_ok=True)  # the app recreates its working copy from this file
 db = sqlite3.connect(path)
 db.executescript("""
 DROP TABLE IF EXISTS tickets; DROP TABLE IF EXISTS users; DROP TABLE IF EXISTS equipment;

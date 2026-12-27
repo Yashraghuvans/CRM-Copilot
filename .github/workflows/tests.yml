@@ -1,0 +1,22 @@
+name: tests
+on:
+  push: {branches: [main]}
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -r requirements.txt
+      - run: python scripts/seed_db.py && python scripts/ingest.py
+      - run: python backend/test_router.py
+      - run: python backend/test_api.py
+      - run: python backend/test_llm.py
+      - run: python backend/test_agent.py
+      - name: Policy evals
+        run: python evals/run.py | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash  # keeps the exit code through the pipe

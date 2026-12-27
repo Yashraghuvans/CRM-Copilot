@@ -2,11 +2,14 @@
 Needs seeded DB + ingested docs. Run: python scripts/build_demo.py
 AI answers are included only if a working Gemini key is found."""
 import json
+import os
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
+os.environ["CRM_DB"] = str(Path(tempfile.mkdtemp()) / "test.db")  # fresh copy of the seed data
 import llm
 from assembler import assemble, tokens
 from router import OWNER, ROLES, _words, route

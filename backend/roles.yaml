@@ -1,6 +1,8 @@
 # Single source of truth for permissions.
 # sql: table -> columns the role may read. row_scope: own = only rows owned by the asking user.
 # doc_tags: doc tags the role may retrieve. memory: own | team | none.
+# actions: what the agent may do for this role. auto = runs at once, approval = waits for a person. Not listed = denied.
+# approves: true = may approve or reject waiting actions.
 technician:
   sql:
     tickets: [id, assigned_to, status, equipment_id, notes]
@@ -8,6 +10,7 @@ technician:
   row_scope: own
   doc_tags: [manual]
   memory: own
+  actions: {draft_reply: auto, update_status: approval}
 
 supervisor:
   sql:
@@ -17,6 +20,8 @@ supervisor:
   row_scope: all
   doc_tags: [manual, policy]
   memory: team
+  actions: {draft_reply: auto, update_status: approval, assign_ticket: approval}
+  approves: true
 
 planner:
   sql:
@@ -25,3 +30,4 @@ planner:
   row_scope: all
   doc_tags: [planning, policy]
   memory: none
+  actions: {}

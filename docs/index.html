@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CRM-Copilot — Role-Aware AI Assistant</title>
+  <title>CRM-Copilot: a role-aware AI agent for tickets</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -319,6 +319,16 @@
       margin-top: 2px;
     }
 
+    /* Agent flow: one colour per kind of step */
+    .f-box.c-blue { --c: #7db8ff; } .f-box.c-teal { --c: #5fd4e0; } .f-box.c-violet { --c: #b9a2ff; }
+    .f-box.c-amber { --c: #ffc25c; } .f-box.c-green { --c: #5fdba7; } .f-box.c-red { --c: #ff8a8a; }
+    .f-box[class*="c-"] { border-color: color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 9%, var(--card-2)); }
+    .f-box[class*="c-"] .f-tag { color: var(--c); }
+    .f-box[class*="c-"] .f-port { background: var(--c); }
+    .f-box.gate .f-tag { color: var(--pink-bright); }
+    .legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 20px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--mute); }
+    .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; }
+
     .v-pipe {
       width: 2px;
       height: 30px;
@@ -575,6 +585,7 @@
   <div class="wrap">
     <a class="brand" href="#"><span class="brand-dot" aria-hidden="true"></span>CRM-Copilot</a>
     <div class="links">
+      <a href="#agent">Agent</a>
       <a href="#how">Flow</a>
       <a href="#roles-info">Roles</a>
       <a href="#run">Quickstart</a>
@@ -587,13 +598,13 @@
 <main id="home">
   <section class="wrap hero">
     <div class="reveal">
-      <h1>Ask your CRM a question. <span>See only what your role allows.</span></h1>
-      <p class="lead">An AI assistant for field-service teams. It filters tickets, equipment, manuals, and notes by caller role before anything reaches the model.</p>
+      <h1>An AI agent that works your tickets. <span>You approve every change.</span></h1>
+      <p class="lead">For field-service teams. It reads the ticket, finds the right manual, drafts a reply, and proposes the next step, using only what your role is allowed to see.</p>
       <div class="actions">
         <a class="btn" href="#demo">Try the demo</a>
-        <a class="ghost" href="#how">How it works</a>
+        <a class="ghost" href="#agent">How it works</a>
       </div>
-      <p class="stack">Python · FastAPI · SQLite · Chroma · Gemini · Streamlit</p>
+      <p class="stack">Python · FastAPI · SQLite · Chroma · Gemini · MCP</p>
     </div>
 
     <div class="card example reveal">
@@ -608,6 +619,93 @@
       </div>
       <p class="small mute">Tom sees only his ticket with notes. Priya sees all open tickets, without notes.</p>
     </div>
+  </section>
+
+  <section class="wrap reveal" id="agent">
+    <div class="sec-head">
+      <h2 class="title">How the agent works a ticket</h2>
+      <p class="mute">Every tool call is checked in code. The model has no way to approve its own work.</p>
+    </div>
+
+    <div class="flow-board" role="region" aria-label="Agent flow diagram">
+      <div class="f-box c-violet">
+        <div class="f-top"><span class="f-tag">01 · Person</span><span class="f-port"></span></div>
+        <b>Run the agent on a ticket</b>
+        <span>It acts as the signed-in user, with their permissions</span>
+      </div>
+
+      <div class="v-pipe" aria-hidden="true"></div>
+
+      <div class="f-box c-blue">
+        <div class="f-top"><span class="f-tag">02 · Gemini</span><span class="f-port"></span></div>
+        <b>Pick the next tool</b>
+        <span>Repeats until done, up to 8 model calls</span>
+      </div>
+
+      <svg class="branch-svg" viewBox="0 0 680 44" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M 340 0 L 340 20 L 110 20 L 110 44" />
+        <path d="M 340 0 L 340 44" />
+        <path d="M 340 0 L 340 20 L 570 20 L 570 44" />
+      </svg>
+
+      <div class="f-grid">
+      <div class="f-box c-teal">
+        <div class="f-top"><span class="f-tag">03a · Read</span><span class="f-port"></span></div>
+        <b>Ticket and search</b>
+        <span>Records, manuals and notes this role may see</span>
+      </div>
+      <div class="f-box gate">
+        <div class="f-top"><span class="f-tag">03b · Policy check</span><span class="f-port"></span></div>
+        <b>Change status or assign</b>
+        <span>Right role, right ticket, valid values</span>
+      </div>
+      <div class="f-box c-green">
+        <div class="f-top"><span class="f-tag">03c · Draft</span><span class="f-port"></span></div>
+        <b>Reply to the customer</b>
+        <span>Saved for a person, never sent</span>
+      </div>
+      </div>
+
+      <div class="v-pipe" aria-hidden="true"></div>
+
+      <div class="f-box c-amber">
+        <div class="f-top"><span class="f-tag">04 · Supervisor</span><span class="f-port"></span></div>
+        <b>Changes wait for approval</b>
+        <span>With the reason and the source the agent gave</span>
+      </div>
+
+      <svg class="branch-svg" viewBox="0 0 680 44" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M 340 0 L 340 20 L 110 20 L 110 44" />
+        <path d="M 340 0 L 340 44" />
+        <path d="M 340 0 L 340 20 L 570 20 L 570 44" />
+      </svg>
+
+      <div class="f-grid">
+      <div class="f-box c-green">
+        <div class="f-top"><span class="f-tag">05a · Approved</span><span class="f-port"></span></div>
+        <b>Ticket updated</b>
+        <span>If nothing changed since it was proposed</span>
+      </div>
+      <div class="f-box c-red">
+        <div class="f-top"><span class="f-tag">05b · Out of date</span><span class="f-port"></span></div>
+        <b>Nothing changes</b>
+        <span>The ticket moved on while it was waiting</span>
+      </div>
+      <div class="f-box c-red">
+        <div class="f-top"><span class="f-tag">05c · Rejected</span><span class="f-port"></span></div>
+        <b>Nothing changes</b>
+        <span>The decision stays in the log</span>
+      </div>
+      </div>
+    </div>
+    <ul class="legend">
+      <li><i style="background:#ff4d9d"></i>Check in code</li>
+      <li><i style="background:#7db8ff"></i>AI model</li>
+      <li><i style="background:#5fd4e0"></i>Reads data</li>
+      <li><i style="background:#ffc25c"></i>Waits for a person</li>
+      <li><i style="background:#5fdba7"></i>Finished</li>
+      <li><i style="background:#ff8a8a"></i>Nothing changed</li>
+    </ul>
   </section>
 
   <section class="wrap reveal" id="how">
@@ -694,6 +792,10 @@
           <tr><th>User list</th><td>No</td><td>Yes</td><td>No</td></tr>
           <tr><th>Documents</th><td>Manuals</td><td>Manuals, policy</td><td>Planning, policy</td></tr>
           <tr><th>Saved notes</th><td>Own</td><td>Team</td><td>None</td></tr>
+          <tr><th>Agent: draft a reply</th><td>Yes</td><td>Yes</td><td>No</td></tr>
+          <tr><th>Agent: change status</th><td>With approval</td><td>With approval</td><td>No</td></tr>
+          <tr><th>Agent: assign a ticket</th><td>No</td><td>With approval</td><td>No</td></tr>
+          <tr><th>Approve changes</th><td>No</td><td>Yes</td><td>No</td></tr>
         </tbody>
       </table>
     </div>
@@ -730,8 +832,7 @@ python scripts/seed_db.py
 python scripts/ingest.py
 export GEMINI_API_KEY=your-key
 cd backend &amp;&amp; uvicorn main:app
-# second terminal, repo root
-streamlit run frontend/app.py</pre>
+# then open http://localhost:8000</pre>
     </div>
   </section>
 </main>
@@ -769,7 +870,7 @@ streamlit run frontend/app.py</pre>
   </div>
 </main>
 
-<footer class="wrap mute">The demo replays recorded results on synthetic data.</footer>
+<footer class="wrap mute">The demo replays recorded question-and-answer results on synthetic data. Run the project locally to try the agent.</footer>
 
 <script src="demo-data.js"></script>
 <script>
