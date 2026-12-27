@@ -531,6 +531,7 @@
       font-weight: 600;
     }
 
+    #answer { white-space: pre-wrap; }
     dl { margin: 16px 0 0; }
     dl > div {
       display: grid;
@@ -926,7 +927,7 @@ cd backend &amp;&amp; uvicorn main:app
     const r = current();
     $("ask").disabled = false;
     $("heading").textContent = `What ${r.user} gets`;
-    $("answer").textContent = r.answer || "This recording has no AI answer. These are the records the AI would be given.";
+    $("answer").textContent = r.answer?.replace(/\*\*|`/g, "").replace(/^(\s*)\* /gm, "$1• ") || "This recording has no AI answer. These are the records the AI would be given.";
     $("results").replaceChildren(...GROUPS.map(([name, prefix]) => {
       const found = r.records.filter(x => x.source.startsWith(prefix));
       if (!found.length) return null;

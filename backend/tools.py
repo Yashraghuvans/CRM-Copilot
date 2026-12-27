@@ -46,7 +46,8 @@ WRITE = {} if not T else {
                          {**_ticket, "text": {"type": "string"}}),
     "update_status": _spec("update_status", "Ask to change a ticket's status.",
                            {**_ticket, "status": {"type": "string", "enum": T["statuses"]}, **_reason}),
-    "assign_ticket": _spec("assign_ticket", "Ask to assign a ticket to a person, by user id.",
+    "assign_ticket": _spec("assign_ticket", f"Ask to assign a ticket to a {' or '.join(T['assignable_roles'])}, by user id. "
+                           "Search for people first to get the id. Nobody else can be assigned.",
                            {**_ticket, "user_id": {"type": "integer"}, **_reason}),
 }
 COLUMN = {} if not T else {"update_status": T["status"], "assign_ticket": T["assignee"]}  # column each action changes

@@ -1,4 +1,5 @@
 """Gemini adapter. Key from env GEMINI_API_KEY or `gemini_api=` in the repo-root .env."""
+import logging
 import os
 import threading
 from dataclasses import dataclass
@@ -7,7 +8,9 @@ from pathlib import Path
 
 from google import genai
 
-MODEL = "gemini-4-hydrogen"
+MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
+TIMEOUT, ATTEMPTS = 20, 3  # seconds per try: under load some calls hang. The SDK also waits out rate limits, which can take longer
+BUSY = "Gemini is busy right now. Please try again in a minute."
 SYSTEM = """You are CRM-Copilot, an AI assistant for a CRM.
 You are an AI, never a human. If asked which model powers you, say you are built on Gemini by Google.
 The current user is a {role}. Answer only from the CONTEXT below, which is already limited to what this user may see.
@@ -29,7 +32,11 @@ def api_key():
     return None
 
 
-class LimitReached(Exception):
+class AIError(Exception):
+    """The model could not answer. The message is safe to show to the user."""
+
+
+class LimitReached(AIError):
     """Today's model-call allowance is used up."""
 
 
@@ -46,6 +53,21 @@ def spend():
         _spent[today] = _spent.get(today, 0) + 1
 
 
+def _create(client, **kw):
+    """One counted, time-limited model call. Details of a failure go to the server log, not to the user."""
+    spend()
+    client = client or genai.Client(api_key=api_key())  # created lazily so importing never needs a key
+    for attempt in range(ATTEMPTS):
+        try:
+            return client.interactions.create(model=MODEL, store=False, timeout=TIMEOUT, **kw)  # store=False: Google keeps no CRM data
+        except Exception as e:
+            logging.warning("Gemini call failed (try %s): %s: %s", attempt + 1, type(e).__name__, str(e)[:300])
+            if getattr(e, "status_code", None) in (400, 401, 403, 404):  # trying again cannot help
+                raise AIError("The server's Gemini key or model setting was refused.") from e
+            error = e
+    raise AIError(BUSY) from error
+
+
 @dataclass
 class Reply:
     text: str
@@ -56,10 +78,7 @@ class Reply:
 
 def step(history, tools, system, client=None):
     """One turn of the agent loop. History stays on our side (store=False), so no CRM data is kept by the API."""
-    spend()
-    client = client or genai.Client(api_key=api_key())
-    r = client.interactions.create(model=MODEL, input=history, tools=tools, system_instruction=system, store=False,
-                                   generation_config={"max_output_tokens": 4096})
+    r = _create(client, input=history, tools=tools, system_instruction=system, generation_config={"max_output_tokens": 4096})
     if r.status not in ("completed", "requires_action"):
         raise RuntimeError(f"model stopped with status {r.status}")
     return Reply(text=r.output_text or "", calls=[(s.id, s.name, s.arguments) for s in r.steps if s.type == "function_call"],
@@ -67,13 +86,9 @@ def step(history, tools, system, client=None):
 
 
 def answer(query, context, role, client=None):
-    spend()
-    client = client or genai.Client(api_key=api_key())  # created lazily so importing never needs a key
-    interaction = client.interactions.create(
-        model=MODEL,
+    return _create(
+        client,
         input=query,
-        store=False,
         system_instruction=SYSTEM.format(role=role, context=context or "(nothing relevant found)"),
         generation_config={"max_output_tokens": 1024},
-    )
-    return interaction.output_text
+    ).output_text
