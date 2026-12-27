@@ -48,6 +48,8 @@ The API and the work queue page are served by one container, so there is no CORS
 
 - **GitHub Pages** can host only static files. It keeps serving the recorded demo in `docs/`.
 - **The live app** needs a host that runs containers. Deploy the `Dockerfile` and set `GEMINI_API_KEY` as a secret there. The app peaked at about 350 MB of memory in a local run, so allow at least 512 MB, preferably 1 GB.
+- **Render:** `render.yaml` describes the service. In the Render dashboard choose **New > Blueprint**, pick this repository, and paste the Gemini key when asked.
+- **Speed on small servers:** limited to 0.1 CPU and 512 MB (Render's reported free size), a local container started in 18 seconds and document search took 15 to 20 seconds per question. More CPU fixes this.
 - Set a budget with Google as well. The daily limit is kept in memory and resets when the server restarts.
 - Without a persistent disk, the demo data resets on each deploy or restart, which suits a public demo.
 - Use only synthetic data. There is no login: visitors choose who to be.

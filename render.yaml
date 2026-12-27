@@ -1,0 +1,12 @@
+# Render Blueprint: one container serving the API and the work queue page.
+services:
+  - type: web
+    name: crm-copilot
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false            # Render asks for it; never commit the value
+      - key: CRM_DAILY_CALLS   # resets when the service restarts, so also set a limit with Google
+        value: "100"
