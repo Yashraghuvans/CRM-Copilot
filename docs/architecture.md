@@ -4,21 +4,28 @@
 
 CRM-Copilot is a small retrieval-augmented generation (RAG) service. Its defining property is that **permissions are enforced during retrieval**: the model only ever sees data the asking user is allowed to see, so there is nothing for it to leak.
 
+This page covers questions and retrieval. For how the agent acts on tickets, see [Agent design](agent.md).
+
 ## Request flow
 
 ```mermaid
 flowchart LR
-    UI[Streamlit UI] -->|POST /ask role, user_id, query| API[FastAPI main.py]
-    API -->|validate user holds role| DB[(SQLite demo.db)]
-    API --> R[router.py]
-    R -->|allowed tables, columns, own rows| DB
-    R -->|where role_X = true| V[(Chroma vectorstore)]
-    R -->|scope own / team / none| M[(memory.json)]
-    R -->|hits| A[assembler.py]
-    A -->|context + sources| L[llm.py]
-    L -->|Gemini API| C((Gemini))
-    L -->|answer| API
-    API -->|answer + sources| UI
+    UI([Streamlit chat]):::person -->|role, user_id, query| API[main.py]:::app
+    API --> G{{Does the user<br/>hold this role?}}:::gate
+    G --> R[router.py]:::app
+    R -->|allowed tables, columns, own rows| DB[(SQLite)]:::read
+    R -->|where role_X = true| V[(Chroma)]:::read
+    R -->|own, team or none| M[(memory.json)]:::read
+    DB & V & M -->|hits| A[assembler.py]:::app
+    A -->|context + sources| L[llm.py + Gemini]:::ai
+    L --> O([Answer + sources]):::done
+
+    classDef person fill:#7c3aed,stroke:#5b21b6,color:#ffffff
+    classDef app fill:#475569,stroke:#1e293b,color:#ffffff
+    classDef gate fill:#be185d,stroke:#831843,color:#ffffff
+    classDef read fill:#0e7490,stroke:#164e63,color:#ffffff
+    classDef ai fill:#1d4ed8,stroke:#1e3a8a,color:#ffffff
+    classDef done fill:#15803d,stroke:#14532d,color:#ffffff
 ```
 
 1. The UI sends `{role, user_id, query}` to `POST /ask`.
@@ -33,12 +40,16 @@ flowchart LR
 |---|---|
 | `backend/main.py` | HTTP layer, input validation, wiring |
 | `backend/router.py` | Retrieval from the three sources, with permission filters |
+| `backend/agent.py` | Agent loop, step and token limits |
+| `backend/tools.py` | Agent tools, permission checks, approvals, audit tables |
+| `backend/mcp_server.py` | The same tools over MCP |
 | `backend/assembler.py` | Dedupe, rank, token budget (default 1500 tokens) |
 | `backend/llm.py` | System prompt (CRM-Copilot identity, role, context) and the Gemini call |
 | `backend/roles.yaml` | Permissions: the single source of truth |
 | `backend/schema.yaml` | Names of tables, paths and the user table |
 | `scripts/ingest.py` | Chunks documents and writes them to Chroma with visibility metadata |
 | `scripts/seed_db.py` | Builds the demo SQLite database |
+| `frontend/queue.html` | Work queue, served at `/` |
 | `frontend/app.py` | Chat UI: role and user pickers, chat, sources panel |
 
 ## Permission model
@@ -64,7 +75,7 @@ Each field is enforced at a different place:
 
 ## Data
 
-- **SQLite** holds structured records. The demo has `users`, `tickets` and `equipment`.
+- **SQLite** holds structured records. The demo has `users`, `tickets` and `equipment`. The app copies the seed file to a git-ignored `*.runtime.db` on first start and writes only there, including the agent's own `agent_runs`, `agent_steps` and `agent_actions` tables. `CRM_DB` overrides the path.
 - **Chroma** holds document chunks and their embeddings (Chroma's default model, `all-MiniLM-L6-v2`), persisted in `backend/vectorstore/`. Rebuild it with `scripts/ingest.py` whenever documents or `doc_tags` change.
 - **`memory.json`** holds short notes per user.
 
@@ -77,3 +88,4 @@ Each source scores hits from 0 to 1: SQL and memory by the fraction of query wor
 - Filtering happens before the model is called, and the system prompt tells the model to treat context as data, not instructions.
 - Table and column names in SQL come from trusted config files, never from request input. Values are bound as parameters.
 - There is no authentication. The server verifies that `user_id` holds the claimed `role`, but a caller can still choose any pair. Add real authentication before any non-demo use.
+- `CRM_DAILY_CALLS` limits model calls per day, so an open demo has a spending ceiling.

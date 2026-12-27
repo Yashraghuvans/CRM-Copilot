@@ -60,6 +60,29 @@ Rules:
 - A role with an empty `doc_tags: []` skips the vector store; `memory: none` skips memory.
 - List the id column first for each table; source labels like `sql:cases#12` use the first column.
 
+To let the agent act, add `actions` to a role (`auto` runs at once, `approval` waits) and `approves: true` to the roles that may decide:
+
+```yaml
+manager:
+  actions: {draft_reply: auto, update_status: approval, assign_ticket: approval}
+  approves: true
+```
+
+It also needs a `ticket_actions` block in `schema.yaml`:
+
+```yaml
+ticket_actions:
+  table: cases
+  id: id
+  status: status
+  assignee: assigned_agent
+  statuses: [open, waiting, closed]
+  assignable_roles: [agent]
+  links: {customer_id: customers}    # column -> table shown with the ticket
+```
+
+Leave the block out for a question-and-answer app with no agent actions.
+
 ## 4. Add your data
 
 - **Database:** create the SQLite file at the `db` path with the tables and columns your config names. `scripts/seed_db.py` is demo-specific; write your own loader or import script.
@@ -88,4 +111,5 @@ Re-run `ingest.py` whenever you change documents or any role's `doc_tags`.
 
 - Documents must be `.txt`.
 - Retrieval always queries every source a role is allowed. There is no per-query source selection.
+- The work queue page shows a ticket's title from a linked table called `equipment` and its text from a column called `notes`. Other names work, but do not show there.
 - Authentication is out of scope; see the note in [Architecture](architecture.md#security-notes).
