@@ -4,7 +4,7 @@ A role-aware AI agent for a CRM. It works support tickets: it reads the ticket, 
 
 The demo is a field-service setup (technicians, supervisors, planners). The same code runs any other domain by swapping two config files: see the [Template guide](docs/template-guide.md).
 
-**[Open the live app](https://crm-copilot-vl40.onrender.com/app)** (free server: the first load can take about a minute) · **[See the recorded demo](https://yashraghuvans.github.io/CRM-Copilot/)**: recorded results showing what each role can see.
+**[Open the live app](https://crm-copilot-rgya.onrender.com/app)** (free server: the first load can take about a minute) · **[See the recorded demo](https://yashraghuvans.github.io/CRM-Copilot/)**: recorded results showing what each role can see.
 
 ![The app: the agent proposes assigning a ticket to Tina, and Sam can approve or reject it (scripted sample run)](docs/queue.png)
 
